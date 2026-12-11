@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Framely: prompt-first AI video editor for Indian creators."><title>Framely prototype</title>
+<meta name="claude:search" content="Framely, a multi-page AI video studio prototype for Indian creators: a home launcher of tools, a dashboard, account settings, and separate themed studios (AI Director, Smart Reframe, Scene Recreate, Silence Cutter), each with its own settings panel, preview monitor, timeline and export. Dark cinematic look.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Noto+Sans+Tamil:wght@700;800&family=Noto+Sans+Devanagari:wght@700;800&family=Noto+Sans+Telugu:wght@700;800&family=Noto+Sans+Malayalam:wght@700;800&family=Noto+Sans+Kannada:wght@700;800&family=Noto+Sans+Bengali:wght@700;800&family=Noto+Sans+Gujarati:wght@700;800&family=Noto+Sans+Gurmukhi:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: blockbuster confidence; a pro creative suite with "mass" swagger, never cluttered.
+   IDEA: a film studio lot. The home is the lobby with a door per studio; each studio is its own lit set.
+   PICTURE: the live output monitor inside each studio, plus small drawn art per tool.
+   COLOUR and TYPE: cinema black; fire gradient is the brand; each studio swaps in its own accent (gold, teal, amber-cyan, lime). Bebas Neue titles + Plus Jakarta Sans body.
+   LAYOUT: left rail nav; studios = header band with step infographic, settings panel on the left like a create panel, monitor and timeline on the right. */
+:root{color-scheme:dark;--bg:#09090b;--panel:#121216;--panel2:#1b1b21;--ink:#f6f5f2;--mute:#9b9aa3;--line:#2a2a31;
+--fire:linear-gradient(100deg,#ffb000 0%,#ff5a1f 45%,#ff1f4b 100%);--rec:#ff4a1c;--gold:#ffc83d;
+--ac:#ff5a1f;--ac2:#ff1f4b;--acg:var(--fire);--acbg:#ff5a1f14}
+body[data-tool=director]{--ac:#ffc83d;--ac2:#ff3d2e;--acg:linear-gradient(100deg,#ffe08a,#ffc83d 40%,#ff3d2e);--acbg:#ffc83d12}
+body[data-tool=reframe]{--ac:#19e3c4;--ac2:#3d8bff;--acg:linear-gradient(100deg,#7dfbe6,#19e3c4 45%,#3d8bff);--acbg:#19e3c412}
+body[data-tool=recreate]{--ac:#ffb547;--ac2:#4cc9f0;--acg:linear-gradient(100deg,#ffb547,#ff7a59 40%,#4cc9f0);--acbg:#4cc9f012}
+body[data-tool=silence]{--ac:#b6ff3d;--ac2:#19e3c4;--acg:linear-gradient(100deg,#e4ff8a,#b6ff3d 45%,#19e3c4);--acbg:#b6ff3d10}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans","Noto Sans Devanagari","Noto Sans Tamil",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+/* rail */
+.rail{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);background:#0b0b0e;padding:18px 14px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;text-decoration:none}
+.logo{width:36px;height:36px;border-radius:11px;background:var(--fire);display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:0 0 24px #ff5a1f66;flex:none}
+.brand b{font:400 26px/1 "Bebas Neue",sans-serif;letter-spacing:.04em}
+.brand b span{background:var(--fire);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rail h6{margin:14px 10px 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6f6e77}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;text-decoration:none;color:#c9c8cf;font-weight:600;font-size:15px;border:1px solid transparent}
+.navgrp{width:100%;background:none;cursor:pointer;font:inherit;font-weight:600;font-size:15px;text-align:left}.navgrp .grpn{margin-left:auto;font-size:11px;font-weight:800;color:#2ee59d;background:#2ee59d1a;border-radius:99px;padding:2px 8px}.navgrp .chev{transition:transform .2s;opacity:.7}.navgrp[aria-expanded=true] .chev{transform:rotate(180deg)}.navgrp.on{color:#fff}
+.navsub{display:grid;gap:2px;margin:2px 0 6px 14px;padding-left:10px;border-left:1px solid var(--line)}.navsub .nav{font-size:14px;padding:8px 10px}.navsub .nav.soon{opacity:.55;cursor:default}.navsub .nav.soon:hover{background:none;color:#c9c8cf}.navsub .soon b{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.nav:hover{background:#16161b;color:#fff}
+.nav[aria-current=page]{background:#18181e;border-color:var(--line);color:#fff;box-shadow:inset 3px 0 0 var(--navc,#ff5a1f)}
+.nav i{width:10px;height:10px;border-radius:3px;background:var(--navc,#55545c);flex:none;box-shadow:0 0 10px var(--navc,transparent)}
+.nav .ic{font-style:normal;width:18px;text-align:center;opacity:.9;background:none;box-shadow:none;height:auto}
+.plancard{margin-top:auto;border:1px solid var(--line);border-radius:16px;padding:14px;background:radial-gradient(200px 100px at 100% 0,#ff5a1f30,transparent),#111115}
+.plancard small{color:var(--mute);font-size:12px;display:block}
+.plancard b{font:400 22px/1 "Bebas Neue",sans-serif;letter-spacing:.04em}
+.meter{height:6px;border-radius:9px;background:#26262d;margin:10px 0;overflow:hidden}.meter span{display:block;height:100%;background:var(--fire);border-radius:9px}
+.topnav{display:none}
+.usercard{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px;background:#111115}
+.usercard .btn{grid-column:1/-1;width:100%}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--fire);display:grid;place-items:center;font-weight:800;color:#fff}
+.uinfo b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uinfo small{display:block;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-auth=out] .rail,body[data-auth=out] .topnav{display:none!important}
+body[data-auth=out] .app{grid-template-columns:minmax(0,1fr)}
+.auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+.authart{position:relative;overflow:hidden;background:#000}
+.authart img{width:100%;height:100%;object-fit:cover;opacity:.75}
+.authart .over{position:absolute;inset:auto 0 0 0;padding:40px;background:linear-gradient(0deg,#09090b,transparent)}
+.authart h2{font:400 clamp(44px,5vw,72px)/.9 "Bebas Neue";margin:0}.authart h2 em{font-style:normal;background:var(--fire);-webkit-background-clip:text;background-clip:text;color:transparent}
+.authart p{color:#c3c2ca;max-width:440px}
+.authform{display:grid;place-items:center;padding:32px 20px}
+.authbox{width:min(420px,100%);display:grid;gap:14px}
+.authbox h1{font:400 44px/1 "Bebas Neue";margin:6px 0 0;letter-spacing:.03em}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#0c0c0f;border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--mute);font-weight:700;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--fire);color:#fff}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border-radius:12px;border:1px solid #dadce0;background:#fff;color:#1f1f1f;font-weight:700;cursor:pointer;width:100%}
+.gbtn:hover{box-shadow:0 0 0 3px #ffffff30}
+.orline{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}.orline::before,.orline::after{content:"";flex:1;height:1px;background:var(--line)}
+.autherr{color:#ff6b5a;font-size:13px;min-height:18px;margin:0}
+.modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:50;padding:16px}
+.gpick{width:min(400px,100%);background:#fff;color:#1f1f1f;border-radius:16px;padding:24px;display:grid;gap:12px}
+.gpick h3{margin:0;font-size:20px}.gpick p{margin:0;color:#5f6368;font-size:14px}
+.gpick input{min-height:46px;border:1px solid #dadce0;border-radius:8px;padding:0 12px;color:#1f1f1f;background:#fff}
+.gpick .row{display:flex;gap:8px;justify-content:flex-end}
+.gpick .btn{background:#1a73e8;color:#fff;border:0}.gpick .btn.ghost{background:none;color:#1a73e8}
+.plan .feat{margin:0;padding-left:18px;color:#c3c2ca;font-size:14px;display:grid;gap:6px}
+.plan.cur{border-color:#19e3c4;box-shadow:0 0 0 1px #19e3c455}
+.plan .price{font:400 48px/1 "Bebas Neue"}.plan .price small{font:600 14px "Plus Jakarta Sans";color:var(--mute)}
+.plan .crd{font-weight:800;color:#ffc83d}
+.extra{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.falbox{display:grid;gap:6px;border:1px solid #19e3c455;background:#19e3c40d;border-radius:14px;padding:12px 14px}.falbox small{color:var(--mute);font-size:13px;line-height:1.45}.falst{font-size:12.5px;font-weight:700;color:var(--mute)}.falst.ok{color:#2ee59d}.falst.off{color:#ffc457}
+/* ===== Framely HQ: separate owner console, light ops look ===== */
+.hq{--hb:#f4f5f7;--hp:#fff;--hi:#14161b;--hm:#6b7080;--hl:#e3e5ea;--ha:#4f46e5;--hg:#12a150;--hw:#d97706;--hr:#dc2626;background:var(--hb);color:var(--hi);min-height:100vh;font:15px/1.5 "Inter","Plus Jakarta Sans",system-ui,sans-serif;color-scheme:light}
+.hq h1,.hq h2{font-family:inherit;letter-spacing:0}
+.hqlogin{min-height:100vh;display:grid;place-items:center;padding:20px}
+.hqcard{background:var(--hp);border:1px solid var(--hl);border-radius:16px;padding:28px;width:min(420px,100%);display:grid;gap:12px;box-shadow:0 10px 40px #0000000f}
+.hqcard h1{margin:6px 0 0;font-size:24px}.hqcard label,.hqinline{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--hm)}
+.hq input:not(.tgl),.hq select{min-height:40px;border:1px solid var(--hl);border-radius:10px;background:#fff;color:var(--hi);padding:8px 10px;font:inherit;font-size:15px}
+.hq input:focus,.hq select:focus{outline:2px solid #4f46e555;border-color:var(--ha)}
+.hqbrand{display:flex;align-items:center;gap:10px}.hqbrand b{display:block;font-size:15px}.hqbrand small{color:var(--hm);font-size:12px}
+.hqlogo{width:34px;height:34px;border-radius:10px;background:var(--hi);color:#fff;display:grid;place-items:center;font-weight:800}
+.hqmute{color:var(--hm);margin:0}.hqmute.small,.hq .small{font-size:12.5px}.hqerr{color:var(--hr);margin:0;min-height:1em;font-size:13px}
+.hqbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--hl);background:#fff;color:var(--hi);font:inherit;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.hqbtn:hover{border-color:#c9ccd4}.hqbtn.pri{background:var(--ha);border-color:var(--ha);color:#fff}.hqbtn.sm{min-height:32px;padding:0 10px;font-size:13px}
+.hqlink{border:0;background:none;color:var(--ha);font:inherit;font-weight:600;cursor:pointer;font-size:13px;padding:0}
+.hqapp{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.hqside{background:#fff;border-right:1px solid var(--hl);padding:18px 12px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
+.hqnav{display:grid;gap:2px}.hqnav button{display:flex;align-items:center;gap:8px;border:0;background:none;text-align:left;padding:9px 12px;border-radius:8px;font:inherit;font-size:14px;font-weight:500;color:#3b3f4a;cursor:pointer}
+.hqnav button:hover{background:#f1f2f5}.hqnav button[aria-current]{background:#eef0ff;color:var(--ha);font-weight:700}
+.hqdot{width:8px;height:8px;border-radius:50%;margin-left:auto;background:var(--hg)}.hqdot.low{background:var(--hw)}.hqdot.crit{background:var(--hr);animation:pulse 1.1s infinite}
+.hqsidefoot{margin-top:auto;display:grid;gap:8px}
+.hqmain{padding:24px clamp(14px,3vw,32px) 40px;display:grid;gap:16px;align-content:start}
+.hqtop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.hqtop h1{margin:0;font-size:26px}
+.hqtopr{display:flex;gap:6px;flex-wrap:wrap}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#eef0f3;color:#3b3f4a}.pill.ok{background:#e7f6ee;color:var(--hg)}.pill.low{background:#fdf2e3;color:var(--hw)}.pill.crit{background:#fde8e8;color:var(--hr)}
+.hqbanner{border-radius:12px;padding:12px 14px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hqbanner.low{background:#fdf2e3;color:#92400e}.hqbanner.crit{background:#fde8e8;color:#991b1b}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--hl);border-radius:14px;padding:14px 16px;display:grid;gap:2px}.kpi small{color:var(--hm);font-size:12.5px;font-weight:600}.kpi b{font-size:24px;font-variant-numeric:tabular-nums}.kpi span{color:var(--hm);font-size:12px}.kpi.warn{border-color:#f5c27a;background:#fffaf2}
+.hqgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.hqpanel{background:#fff;border:1px solid var(--hl);border-radius:14px;padding:16px 18px;display:grid;gap:12px;align-content:start}
+.hqpanel h2{margin:0;font-size:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hqpanel h2 small{color:var(--hm);font-weight:500;font-size:12.5px}.hqpanel h2 .hqlink,.hqpanel h2 .hqsearch{margin-left:auto}
+.hqsearch{width:min(260px,100%)}
+.tblw{overflow:auto}.ht{width:100%;border-collapse:collapse;font-size:14px}.ht th{text-align:left;font-size:12px;color:var(--hm);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--hl);white-space:nowrap;text-transform:none;letter-spacing:0}.ht td{padding:10px;border-bottom:1px solid #f0f1f4;vertical-align:middle;color:var(--hi)}.ht tr.sus td{opacity:.6}
+.ht input{width:90px}.ht .rate input{width:64px}.ht select{min-width:130px}.ht .acts{display:flex;gap:6px;flex-wrap:wrap}.ht .pos{color:var(--hg);font-weight:700}.ht .neg{color:var(--hr);font-weight:700}
+.tdot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:8px}
+.hqrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hqok{color:var(--hg);font-weight:700;font-size:13px}
+.hqsw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0f1f4;font-size:14px}
+.hq .tgl{background:#d5d8de}.hq .tgl:checked{background:var(--ha)}
+.hqlist{margin:0;padding-left:18px;display:grid;gap:4px;color:#3b3f4a}
+.dual{display:flex;align-items:flex-end;gap:6px;height:180px}.dual div{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%;position:relative;padding-bottom:16px}.dual i{flex:1;border-radius:4px 4px 0 0;min-height:1px}.dual i.a{background:var(--ha)}.dual i.b{background:#f59e0b}.dual span{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:10px;color:var(--hm)}
+.legend{margin:0;font-size:12px;color:var(--hm);display:flex;gap:8px;align-items:center}.lg{width:10px;height:10px;border-radius:3px;display:inline-block}.lg.a{background:var(--ha)}.lg.b{background:#f59e0b;margin-left:10px}
+.hbar{display:grid;grid-template-columns:130px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}.hbar div{height:10px;background:#eef0f3;border-radius:99px;overflow:hidden}.hbar i{display:block;height:100%;background:var(--ha);border-radius:99px}
+.falh{--s:var(--hg);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;background:#fff;border:1px solid var(--hl);border-left:6px solid var(--s);border-radius:14px;padding:18px}
+.falh[data-s=low]{--s:var(--hw)}.falh[data-s=crit]{--s:var(--hr)}.falh small{color:var(--hm);font-weight:600}.falh b{display:block;font-size:30px;color:var(--s)}.falh p{margin:2px 0 8px;font-weight:600}
+.falh .light{width:60px;height:60px;border-color:var(--s);background:#fff}.falh .light span{width:26px;height:26px;background:var(--s);box-shadow:0 0 16px var(--s)}.falh[data-s=low] .light span,.falh[data-s=crit] .light span{animation:pulse 1.1s infinite}
+.falh .fhbar{background:#eef0f3}.falh .fhbar i{background:var(--hi)}
+.hqspark i{background:linear-gradient(180deg,#818cf8,var(--ha))}.hqspark div.today i{background:#f59e0b}.hqspark div{color:var(--hm)}
+.hq .alog li{background:#fafbfc;border-color:var(--hl);color:var(--hi)}.hq .alog li small{color:var(--hm)}.hq .alog li.crit{border-color:#f3b4b4}.hq .alog li.low{border-color:#f5d29a}
+@media(max-width:900px){.hqapp{grid-template-columns:minmax(0,1fr)}.hqside{position:sticky;top:0;z-index:5;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;gap:10px;border-right:0;border-bottom:1px solid var(--hl)}.hqnav{display:flex;overflow-x:auto;width:100%;order:3;gap:4px;scrollbar-width:none}.hqnav button{white-space:nowrap;flex:none}.hqsidefoot{margin:0 0 0 auto;display:flex}.hqgrid2{grid-template-columns:minmax(0,1fr)}.falh{grid-template-columns:minmax(0,1fr)}.falh .light{display:none}.hbar{grid-template-columns:100px minmax(0,1fr) auto}}
+@media(max-width:520px){.hqtop h1{font-size:22px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi b{font-size:20px}.hqsidefoot .hqbtn{min-height:34px;padding:0 10px;font-size:13px}}
+.navsub .nav b.beta{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#2ee59d}
+@media(max-width:560px){#sSteps,#sArt{display:none}#sTag{font-size:14px;margin:4px 0 0}#sName{font-size:40px}.topnav{position:sticky;top:0;z-index:20;background:#09090bee;backdrop-filter:blur(8px)}}
+/* manage account */
+.acct{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;margin-top:20px;align-items:start}
+.acnav{display:grid;gap:4px;position:sticky;top:16px}.acnav button{display:flex;align-items:center;gap:10px;border:0;background:none;padding:10px 12px;border-radius:12px;font-weight:700;text-align:left;cursor:pointer;color:#cfcfd6}.acnav button i{font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#ffffff10;font-size:13px}
+.acnav button:hover{background:#ffffff08}.acnav button[aria-current]{background:var(--panel2);color:#fff;box-shadow:inset 3px 0 0 #ff8a1f}.acnav button[aria-current] i{background:linear-gradient(135deg,#ffb000,#ff3b5c);color:#fff}
+.acbody{max-width:880px}
+.phead{display:flex;align-items:center;gap:18px;margin-bottom:16px}
+.bigav{position:relative;width:84px;height:84px;border-radius:50%;cursor:pointer;flex:none}.bigav span{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font:800 32px/1 inherit;background:linear-gradient(135deg,#ffb000,#ff3b5c);overflow:hidden}.bigav img,.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.bigav em{position:absolute;inset:auto 0 0;font-style:normal;font-size:11px;font-weight:800;text-align:center;background:#000a;border-radius:0 0 42px 42px;padding:3px 0;opacity:0;transition:opacity .15s}.bigav:hover em,.bigav:focus-within em{opacity:1}
+.avatar{overflow:hidden}
+.pnameRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pnameRow h2{margin:0;font-size:26px}.pnameRow input{min-height:40px;border:1px solid var(--line);border-radius:10px;background:#0c0c0f;padding:6px 12px}
+.linkbtn{border:0;background:none;color:var(--mute);font-weight:700;cursor:pointer;text-decoration:underline;padding:0;font-size:13px;margin-left:10px}
+.pcards{gap:12px}.ccard{display:grid;gap:4px;align-content:start;min-height:170px}.chead{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:14px;margin-bottom:auto}.cbig{font-size:24px;margin-top:22px}
+.spark.mini{height:90px;gap:2px}.spark.mini div{gap:0}.sparklbl{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin:4px 0 0;width:100%}
+.rows{display:grid;gap:10px;margin-top:14px}.row{display:flex;align-items:center;justify-content:space-between;gap:14px;background:linear-gradient(180deg,#16161b,#111115);border:1px solid var(--line);border-radius:16px;padding:16px 18px}.row b{display:block}.row small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.row .sel{width:auto;min-width:170px;max-width:240px;min-height:42px;border:1px solid var(--line);border-radius:10px;background:#0c0c0f;padding:8px 10px}
+.tgl{appearance:none;-webkit-appearance:none;width:46px;height:26px;border-radius:99px;background:#3a3a42;position:relative;cursor:pointer;flex:none;transition:background .15s}.tgl::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.tgl:checked{background:linear-gradient(90deg,#ffb000,#ff3b5c)}.tgl:checked::after{left:23px}.tgl:disabled{opacity:.4}
+.row.sub{background:#0f0f13}
+details.del{display:block}details.del summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none}details.del summary::-webkit-details-marker{display:none}details.del[open] summary span{transform:rotate(180deg)}
+.delbox{display:grid;gap:10px;margin-top:14px;border-top:1px solid var(--line);padding-top:14px}.delbox p{margin:0;color:#ffb3c0}
+.btn.danger{background:#ff3b5c22;border-color:#ff3b5c88;color:#ff8da0;justify-self:start}
+.dev{display:flex;align-items:center;gap:12px}.devic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#ffffff0d;font-size:20px;flex:none}
+.subcard .facts{margin-top:14px}
+.htot{margin:0 0 10px;font-size:15px}.pos{color:#2ee59d}.neg{color:#ff6b81}
+.tag.pend{background:#ffb02022;color:#ffc457}
+.bigrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bigrid small{display:block;color:var(--mute);font-size:12px}
+.invbox{background:#fff;color:#111;border-radius:16px;padding:22px;width:min(520px,92vw)}.invbox table{width:100%;border-collapse:collapse}.invbox td{padding:8px 0;border-bottom:1px solid #eee;color:#111}.invbox .note{color:#666}.invbox small{color:#666}.invbox hr{border:0;border-top:1px solid #eee}
+@media(max-width:860px){.acct{grid-template-columns:minmax(0,1fr)}.acnav{position:static;display:flex;overflow:auto;gap:6px}.acnav button{white-space:nowrap}}
+@media(max-width:640px){.row{flex-wrap:wrap}.row .sel{max-width:none;width:100%}.subcard .facts,#mpKpi{grid-template-columns:repeat(2,minmax(0,1fr))!important}.bigrid{grid-template-columns:minmax(0,1fr)}}
+@media print{body *{visibility:hidden}#invModal,#invModal *{visibility:visible}#invModal{position:absolute;inset:0;background:#fff}#invModal .btn{display:none}}
+/* admin */
+body[data-auth=admin] .rail,body[data-auth=admin] .topnav{display:none!important}
+body[data-auth=admin] .app{grid-template-columns:minmax(0,1fr)}
+.admtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.admlogin{max-width:460px;margin:30px auto;display:grid;gap:8px}
+.ownerlink{font-size:13px;color:var(--mute);text-align:center;text-decoration:none;margin-top:6px}.ownerlink:hover{color:var(--ink)}
+.falhero{--s:#2ee59d;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center;padding:22px;border-radius:22px;border:1px solid color-mix(in srgb,var(--s) 55%,transparent);background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--s) 22%,transparent),#111115 60%);box-shadow:0 0 40px color-mix(in srgb,var(--s) 25%,transparent)}
+.falhero[data-s=low]{--s:#ffb020}.falhero[data-s=crit]{--s:#ff3b5c}
+.light{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--s) 18%,#000);border:2px solid var(--s)}
+.light span{width:38px;height:38px;border-radius:50%;background:var(--s);box-shadow:0 0 24px var(--s),0 0 60px var(--s)}
+.falhero[data-s=crit] .light span,.falhero[data-s=low] .light span{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.7);opacity:.55}}
+.fhrow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.fhrow b{font:400 64px/1 "Bebas Neue",sans-serif;letter-spacing:.02em;color:var(--s)}.fhrow span{color:var(--mute);font-weight:700}
+.fhbar{position:relative;height:12px;border-radius:99px;background:#ffffff12;margin:10px 0;overflow:visible}.fhbar span{display:block;height:100%;border-radius:99px;background:var(--s);box-shadow:0 0 14px var(--s)}.fhbar i{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff}
+.fhmsg{margin:0;font-weight:700}.fhbtns{display:grid;gap:8px}
+.admk{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:14px}.admk .fact small+small{font-size:11px}
+.spark{display:flex;align-items:flex-end;gap:5px;height:170px;padding-top:8px}.spark div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:10px;color:var(--mute)}.spark i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#ffb547,#ff3b5c);min-height:2px}.spark div.today i{background:linear-gradient(180deg,#7dfbe6,#19e3c4)}
+.addrow{display:flex;gap:10px;align-items:end}.addrow .field{flex:1}
+.mphead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+@media(max-width:640px){#mpKpi{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.alog{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:330px;overflow:auto}.alog li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#0c0c0f;font-size:14px}.alog li small{display:block;color:var(--mute)}.alog li.crit{border-color:#ff3b5c88}.alog li.low{border-color:#ffb02088}
+.edtbl input{width:100%;min-width:80px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:#0c0c0f;padding:6px 10px}
+.swgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin:6px 0 14px}
+.admdot{width:9px;height:9px;border-radius:50%;margin-left:auto;background:#2ee59d}.admdot.low{background:#ffb020;box-shadow:0 0 10px #ffb020}.admdot.crit{background:#ff3b5c;box-shadow:0 0 10px #ff3b5c;animation:pulse 1.1s infinite}
+.maint{background:#ffb02022;border-bottom:1px solid #ffb02066;padding:10px 18px;font-weight:700;text-align:center}
+@media(max-width:980px){.admk{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.falhero{grid-template-columns:minmax(0,1fr)}.light{width:60px;height:60px}.light span{width:26px;height:26px}.fhrow b{font-size:48px}.admk{grid-template-columns:repeat(2,minmax(0,1fr))}.swgrid{grid-template-columns:minmax(0,1fr)}.addrow{flex-direction:column;align-items:stretch}#admRates{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:860px){.auth{grid-template-columns:minmax(0,1fr)}.authart{display:none}}
+main{min-width:0}
+.wrap{max-width:1360px;margin:0 auto;padding:26px max(3vw,16px) 56px}
+/* shared bits */
+.card{background:linear-gradient(180deg,#16161b,#111115);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 20px 50px #0008}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:0 18px;min-height:46px;cursor:pointer;font-weight:700;white-space:nowrap;transition:transform .15s,border-color .15s;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:hover:not(:disabled){border-color:var(--ac);transform:translateY(-1px)}
+.btn:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,.pills button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn.primary{background:var(--acg);border:0;color:#111;box-shadow:0 8px 28px color-mix(in srgb,var(--ac) 35%,transparent);text-transform:uppercase;letter-spacing:.05em;font-weight:800}
+body:not([data-tool]) .btn.primary,body[data-tool=""] .btn.primary{color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.kicker{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);font-weight:700;margin:0 0 6px}
+h1.big{font:400 clamp(48px,7vw,96px)/.9 "Bebas Neue",sans-serif;margin:0;letter-spacing:.01em}
+h1.big em,h2 em{font-style:normal;background:var(--fire);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2.sec{font:400 30px/1 "Bebas Neue",sans-serif;letter-spacing:.04em;margin:34px 0 14px;display:flex;align-items:baseline;gap:12px}
+h2.sec small{font:600 13px/1 "Plus Jakarta Sans";color:var(--mute);letter-spacing:0}
+.tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:#ffffff10;color:#cfcfd6}
+.tag.live{background:#19e3c41f;color:#5ff3dc}
+.tag.soon{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+/* home */
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:center;border-radius:26px;padding:36px;overflow:hidden;border:1px solid var(--line);
+ background:radial-gradient(700px 360px at 90% 10%,#ff5a1f33,transparent 60%),radial-gradient(500px 300px at 0% 100%,#ff1f4b22,transparent 60%),linear-gradient(180deg,#141418,#0e0e11)}
+.hero p{color:#bdbcc4;max-width:520px;font-size:17px;margin:16px 0 22px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:10px}
+.hero svg{width:100%;height:auto;max-height:320px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.tool{position:relative;display:flex;flex-direction:column;gap:10px;text-decoration:none;border:1px solid var(--line);border-radius:20px;padding:14px;background:#121216;transition:transform .2s,border-color .2s,box-shadow .2s;overflow:hidden;cursor:pointer;text-align:left}
+.tool{border-color:color-mix(in srgb,var(--c) 30%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 12%,transparent),0 12px 40px color-mix(in srgb,var(--c) 10%,transparent)}
+.tool:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 28px color-mix(in srgb,var(--c) 45%,transparent),0 18px 60px color-mix(in srgb,var(--c) 30%,transparent)}
+.tool .art{box-shadow:0 0 22px color-mix(in srgb,var(--c) 20%,transparent)}
+.tool:hover .art{box-shadow:0 0 32px color-mix(in srgb,var(--c) 45%,transparent)}
+.tool h3{text-shadow:0 0 18px color-mix(in srgb,var(--c) 35%,transparent)}
+.tool .art{border-radius:14px;aspect-ratio:16/9;overflow:hidden;background:#0b0b0e}
+.tool .art svg,.tool .art img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .4s}
+.tool:hover .art img{transform:scale(1.06)}
+.tool h3{margin:0;font:400 26px/1 "Bebas Neue",sans-serif;letter-spacing:.04em;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tool p{margin:0;color:var(--mute);font-size:14px}
+.tool .go{margin-top:auto;font-weight:800;font-size:13px;color:var(--c);letter-spacing:.06em;text-transform:uppercase}
+.tool.soon{cursor:default}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.proj{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pj{border:1px solid var(--line);border-radius:16px;padding:14px;background:#111115;display:grid;gap:6px}
+.pj .thumb{height:84px;border-radius:10px;background:var(--pjg,var(--fire));opacity:.85;display:grid;place-items:center;font:400 28px/1 "Bebas Neue";color:#111;letter-spacing:.06em}
+.pj b{font-size:15px}.pj small{color:var(--mute)}
+/* dashboard */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stat small{color:var(--mute);font-size:13px;display:block}
+.stat b{font:400 44px/1 "Bebas Neue",sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+td .dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:8px;background:var(--c)}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:120px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px}
+.bar div{height:12px;border-radius:9px;background:#222228;overflow:hidden}.bar div span{display:block;height:100%;background:var(--c);border-radius:9px}
+/* settings */
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field{display:grid;gap:6px}
+.field label,.lbl{font-size:13px;color:var(--mute);font-weight:600}
+.field input,.field select,select.sel,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:#0c0c0f;padding:10px 12px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px}
+.switch input{width:44px;height:24px;accent-color:var(--ac)}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.plan{border:1px solid var(--line);border-radius:18px;padding:18px;background:#111115;display:grid;gap:8px;align-content:start}
+.plan.hot{border-color:#ff5a1f;box-shadow:0 0 0 1px #ff5a1f55,0 20px 60px #ff5a1f22}
+.plan b{font:400 40px/1 "Bebas Neue";letter-spacing:.02em}.plan b small{font:600 14px "Plus Jakarta Sans";color:var(--mute)}
+.plan ul{margin:0;padding-left:18px;color:#c3c2ca;font-size:14px}
+.saved{color:#5ff3dc;font-size:13px;font-weight:700}
+.packs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.plan .per{color:var(--mute);font-size:13px}
+.credline{font-size:13px;color:var(--mute);font-weight:700}.credline b{color:var(--ac)}
+@media(max-width:1180px){.packs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.packs{grid-template-columns:minmax(0,1fr)}}
+/* studio */
+.shead{position:relative;border-radius:24px;padding:26px 28px;border:1px solid var(--line);overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:center;
+ background:radial-gradient(600px 260px at 100% 0,color-mix(in srgb,var(--ac) 26%,transparent),transparent 65%),radial-gradient(500px 260px at 0 120%,color-mix(in srgb,var(--ac2) 20%,transparent),transparent 60%),#111115}
+.shead h1{font:400 clamp(44px,6vw,78px)/.9 "Bebas Neue",sans-serif;margin:4px 0 6px;letter-spacing:.01em;background:var(--acg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shead p{margin:0;color:#c3c2ca;max-width:560px}
+.shead .art{border-radius:16px;overflow:hidden;aspect-ratio:16/9;border:1px solid #ffffff14;box-shadow:0 18px 50px color-mix(in srgb,var(--ac) 25%,transparent)}.shead .art svg,.shead .art img{width:100%;height:100%;display:block;object-fit:cover}
+body[data-tool=director] .shead::after{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:repeating-linear-gradient(90deg,#000 0 18px,#ffc83d 18px 36px);opacity:.85}
+body[data-tool=director] .shead{padding-top:36px}
+body[data-tool=reframe] .shead{background-image:linear-gradient(#19e3c40d 1px,transparent 1px),linear-gradient(90deg,#19e3c40d 1px,transparent 1px),radial-gradient(600px 260px at 100% 0,#19e3c433,transparent 65%);background-size:28px 28px,28px 28px,auto;background-color:#0e1214}
+body[data-tool=silence] .shead{background-image:repeating-linear-gradient(90deg,#b6ff3d10 0 3px,transparent 3px 9px),radial-gradient(600px 260px at 100% 0,#b6ff3d2e,transparent 65%);background-color:#101210}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.step{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:12px;background:#0b0b0ecc;border:1px solid #ffffff14;font-size:13px;font-weight:600}
+.step b{font:400 20px/1 "Bebas Neue";letter-spacing:.04em;background:var(--acg);color:#111;border-radius:8px;padding:6px 8px 4px}
+.step+.step::before{content:"";width:0}
+.studio{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.panel{position:sticky;top:16px;display:grid;gap:16px;border-top:3px solid var(--ac)}
+.panel h3{margin:0;font:400 24px/1 "Bebas Neue",sans-serif;letter-spacing:.05em;display:flex;align-items:center;gap:10px}
+.panel h3::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--ac);box-shadow:0 0 12px var(--ac)}
+.grp{display:grid;gap:8px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;background:#0c0c0f;border:1px solid var(--line);border-radius:12px;padding:4px}
+.pills button{flex:1 1 auto;min-height:38px;border:0;border-radius:9px;background:transparent;color:var(--mute);font-weight:700;font-size:13px;cursor:pointer;padding:0 10px}
+.pills button[aria-pressed=true]{background:var(--acg);color:#111;box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 30%,transparent)}
+.pills button:disabled{opacity:.35;cursor:not-allowed}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.rng{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}.rng output{color:var(--ac);font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;background:#0e0e12;cursor:pointer;color:var(--mute);text-align:left}
+.chip:hover{color:var(--ink);border-color:var(--ac)}
+.note{font-size:12.5px;color:var(--mute);border-top:1px dashed var(--line);padding-top:12px}
+.note b{color:#ddd}
+.cost{border:1px solid color-mix(in srgb,var(--ac2) 40%,transparent);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--ac2) 8%,#0c0c0f)}
+.cost b{font:400 30px/1 "Bebas Neue";letter-spacing:.03em;color:var(--ac)}
+.cost small{display:block;color:var(--mute);font-size:12px}
+.upbox{border:1.5px dashed color-mix(in srgb,var(--ac) 45%,var(--line));border-radius:14px;background:var(--acbg);padding:12px;display:grid;gap:10px}
+.upbox.over{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac),0 0 24px color-mix(in srgb,var(--ac) 30%,transparent)}
+.upempty{display:grid;gap:4px;justify-items:center;text-align:center;padding:8px 6px;cursor:pointer}
+.upempty b{font:400 22px/1 "Bebas Neue",sans-serif;letter-spacing:.05em}.upempty small{color:var(--mute);font-size:12px}
+.upicon{width:42px;height:42px;border-radius:12px;background:var(--acg);display:grid;place-items:center;color:#111;font-weight:800;font-size:20px;box-shadow:0 0 18px color-mix(in srgb,var(--ac) 40%,transparent)}
+.upfull{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:center}
+#thumbv{width:118px;height:118px;object-fit:cover;border-radius:10px;background:#000;border:1px solid color-mix(in srgb,var(--ac) 50%,transparent)}
+.upmeta{display:grid;gap:4px}.upmeta b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.upmeta small{color:var(--mute);font-size:12px}
+.upmeta .live{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--ac);text-transform:uppercase}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px;border-radius:10px}
+.updemos{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute)}
+.pills.dirs{display:grid;grid-template-columns:1fr 1fr;background:none;border:0;padding:0;gap:8px}
+.pills.dirs button{min-height:92px;border:1px solid var(--line);background:#0c0c0f;color:var(--ink);border-radius:12px;padding:12px;text-align:left;display:grid;gap:4px;align-content:start;font-size:14px}
+.pills.dirs button small{color:var(--mute);font-weight:600;font-size:12px}
+.pills.dirs button[aria-pressed=true]{background:var(--acbg);border-color:var(--ac);color:var(--ink);box-shadow:0 0 0 1px var(--ac),0 0 22px color-mix(in srgb,var(--ac) 30%,transparent)}
+.shp{display:flex;align-items:center;gap:6px;color:var(--ac);font-weight:800}.shp i{display:inline-block;border:2px solid currentColor;border-radius:3px}.shp .w{width:28px;height:16px}.shp .t{width:11px;height:20px}
+.step-h{font:400 13px/1 "Plus Jakarta Sans";font-weight:800;color:var(--ac);letter-spacing:.12em;text-transform:uppercase;margin:0}
+.runrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.right{display:grid;gap:16px}
+.mon{display:grid;gap:12px}
+.stage{position:relative;background:#000;border-radius:14px;min-height:600px;display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff10,0 0 60px color-mix(in srgb,var(--ac) 14%,transparent)}
+.stage::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 3px);pointer-events:none;z-index:1}
+body[data-tool=director] .stage{border-left:16px solid #0b0b0b;border-right:16px solid #0b0b0b;background-image:none}
+body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom:0;left:-13px;right:-13px;background:repeating-linear-gradient(180deg,transparent 0 10px,#2c2c2c 10px 18px,transparent 18px 24px) left/10px 100% no-repeat,repeating-linear-gradient(180deg,transparent 0 10px,#2c2c2c 10px 18px,transparent 18px 24px) right/10px 100% no-repeat;pointer-events:none}
+.stage canvas{max-width:100%;max-height:76vh;display:block;position:relative}
+.empty{color:#c9cad0;text-align:center;padding:24px;max-width:480px}
+.empty b{display:block;font:400 34px/1 "Bebas Neue",sans-serif;letter-spacing:.03em;color:#fff;margin-bottom:8px}
+.drop{position:absolute;inset:12px;border:2px dashed #34343c;border-radius:12px;display:grid;place-items:center;cursor:pointer;z-index:2}
+.drop.over{border-color:var(--ac);background:var(--acbg)}
+.demos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}.demos span{width:100%;font-size:13px;color:#9a9ca5}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.time{font-variant-numeric:tabular-nums;color:var(--ac);font-size:14px;margin-left:auto;white-space:nowrap;font-weight:800}
+.badge{position:absolute;top:12px;left:12px;z-index:3;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:8px;background:#000000aa;border:1px solid color-mix(in srgb,var(--ac) 60%,transparent);color:var(--ac)}
+.rep h2,.tl h2{font:400 24px/1 "Bebas Neue",sans-serif;letter-spacing:.04em;margin:0 0 12px}
+.status{font-size:13px;color:var(--mute);margin:0 0 10px}.status.err{color:#ff6b5a}
+.summary{background:#0c0c0f;border:1px solid var(--line);border-left:3px solid var(--ac);border-radius:10px;padding:12px 14px;font-size:15px;margin-bottom:12px}
+.seglist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
+.seglist li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:center;padding:9px 12px;border-radius:10px;background:var(--acbg);border:1px solid color-mix(in srgb,var(--ac) 25%,transparent)}
+.seglist li.off{background:#1f1f25;border-color:var(--line);color:var(--mute);text-decoration:line-through}
+.seglist input{width:20px;height:20px;accent-color:var(--ac)}
+.seglist .tm{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap;color:var(--ac);font-weight:700}
+.seglist .why{font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.fact{background:#0c0c0f;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.fact small{display:block;color:var(--mute);font-size:12px}
+.fact b{font:400 28px/1.1 "Bebas Neue",sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+#fOut{color:var(--ac)}
+.ovs{margin-top:12px;display:grid;gap:6px}
+.ovs input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;background:#0c0c0f;padding:6px 12px}
+.repgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+.thumbs{display:flex;height:58px;border-radius:10px 10px 0 0;overflow:hidden;background:var(--panel2)}
+.thumbs img{flex:1 1 0;width:0;height:100%;object-fit:cover;opacity:.9}
+.track{position:relative;height:56px;background:repeating-linear-gradient(135deg,#17171c 0 8px,#202027 8px 16px);border-radius:0 0 10px 10px;cursor:pointer}
+.track canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
+.seg{position:absolute;top:8px;bottom:8px;background:color-mix(in srgb,var(--ac) 55%,transparent);border:1px solid var(--ac);border-radius:7px;box-shadow:0 0 16px color-mix(in srgb,var(--ac) 30%,transparent)}
+.seg.off{background:transparent;border:2px dashed var(--ac);box-shadow:none;opacity:.6}
+.sil{position:absolute;top:0;height:5px;background:var(--rec)}
+.head{position:absolute;top:-62px;bottom:0;width:2px;background:#fff;box-shadow:0 0 10px #fff;pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.out{margin-top:10px}
+.out video{width:100%;max-height:300px;background:#000;border-radius:10px}
+@media(max-width:1180px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.studio{grid-template-columns:minmax(0,1fr)}.panel{position:static}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.rail{display:none}
+ .topnav{display:flex;gap:6px;align-items:center;position:sticky;top:0;z-index:9;background:#0b0b0ef0;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 12px;overflow-x:auto}
+ .topnav a{flex:none;text-decoration:none;font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px;color:#c9c8cf;border:1px solid var(--line)}
+ .topnav a[aria-current=page]{background:var(--fire);color:#fff;border-color:transparent}
+ .hero{grid-template-columns:minmax(0,1fr);padding:24px}.hero svg{max-height:200px}
+ .shead{grid-template-columns:minmax(0,1fr)}.shead .art{display:none}
+ .repgrid,.grid2,.form,.plans,.proj{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.tools{grid-template-columns:minmax(0,1fr)}.stage{min-height:320px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding-top:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body data-tool="">
+<div class="app">
+<aside class="rail" aria-label="Main menu">
+  <a class="brand" href="#home"><span class="logo" aria-hidden="true">▶</span><b>Frame<span>ly</span></b></a>
+  <a class="nav" href="#home" data-nav="home"><i class="ic">⌂</i>Home</a>
+  <a class="nav" href="#dashboard" data-nav="dashboard"><i class="ic">▦</i>Dashboard</a>
+  <button class="nav navgrp" id="studioBtn" aria-expanded="false" aria-controls="studioSub"><i class="ic">▶</i>Studio<span class="grpn" id="studioN">3 live</span><span class="chev">⌄</span></button>
+  <div class="navsub" id="studioSub" hidden></div>
+  <h6>Account</h6>
+  <a class="nav" href="#plans" data-nav="plans"><i class="ic">◆</i>Plans</a>
+  <a class="nav" href="#settings" data-nav="settings"><i class="ic">⚙</i>My account</a>
+  <div class="plancard"><small id="planName">Free plan</small><b id="credBal">30</b> <small style="display:inline">credits</small><div class="meter"><span id="meterBar" style="width:0%"></span></div><small id="meterTxt">≈ 2 s of AI Scene Recreate</small><a class="btn primary" href="#plans" style="margin-top:12px;width:100%;min-height:40px;color:#fff">Upgrade plan</a></div>
+  <div class="usercard"><span class="avatar" id="uAv">K</span><div class="uinfo"><b id="uName">Creator</b><small id="uMail"></small></div><button class="btn sm" id="logout" title="Log out">Log out</button></div>
+</aside>
+<main>
+<div class="maint" id="maint" hidden>🛠 Framely is under maintenance. Exports are paused for a few minutes.</div>
+<nav class="topnav" aria-label="Main menu">
+  <a href="#home" data-nav="home">Home</a><a href="#dashboard" data-nav="dashboard">Dashboard</a><a href="#director" data-nav="director">AI Director</a><a href="#reframe" data-nav="reframe">Reframe</a><a href="#silence" data-nav="silence">Silence</a><a href="#plans" data-nav="plans">Plans</a><a href="#settings" data-nav="settings">Account</a><a href="#login" id="logout2">Log out</a>
+</nav>
+
+<!-- LOGIN -->
+<section data-view="login" hidden>
+  <div class="auth">
+    <div class="authart"><img src="img/director.jpg" alt=""><div class="over"><span class="logo" aria-hidden="true" style="width:48px;height:48px;font-size:20px">▶</span><h2>Your AI<br><em>film crew.</em></h2><p>Direct, reframe and cut your videos with AI. Built for Indian creators.</p></div></div>
+    <div class="authform"><div class="authbox">
+      <a class="brand" href="#login" style="padding:0"><span class="logo" aria-hidden="true">▶</span><b>Frame<span>ly</span></b></a>
+      <h1 id="aTitle">Welcome back</h1>
+      <div class="tabs" id="aTabs"><button data-m="in" aria-pressed="true">Sign in</button><button data-m="up" aria-pressed="false">Create account</button></div>
+      <button class="gbtn" id="gBtn"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+      <div class="orline">or with email</div>
+      <form id="aForm" class="authbox" style="gap:10px" novalidate>
+        <div class="field" id="aNameF" hidden><label for="aName">Your name</label><input id="aName" autocomplete="name" placeholder="e.g. Kishore"></div>
+        <div class="field"><label for="aMail">Email</label><input id="aMail" type="email" autocomplete="email" placeholder="you@gmail.com"></div>
+        <div class="field"><label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div>
+        <p class="autherr" id="aErr"></p>
+        <button class="btn primary" type="submit" id="aSubmit" style="color:#fff">Sign in</button>
+      </form>
+      <p class="note">Prototype: accounts are saved in this browser only. Real Google sign-in is connected when we add the server (Supabase Auth).</p>
+    </div></div>
+  </div>
+  <div class="modal" id="gModal" hidden><div class="gpick" role="dialog" aria-label="Sign in with Google">
+    <svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+    <h3>Sign in with Google</h3><p>to continue to Framely</p>
+    <input id="gMail" type="email" placeholder="Your Gmail address" autocomplete="email">
+    <p class="autherr" id="gErr" style="margin:0"></p>
+    <div class="row"><button class="btn ghost" id="gCancel">Cancel</button><button class="btn" id="gGo">Continue</button></div>
+    <p style="font-size:12px">Demo screen. The real app opens Google's own sign-in window.</p>
+  </div></div>
+</section>
+
+<!-- HOME -->
+<section class="wrap" data-view="home" hidden>
+  <div class="hero">
+    <div>
+      <p class="kicker" id="hello">Welcome to Framely</p>
+      <h1 class="big">Your AI<br><em>film crew.</em></h1>
+      <p>Pick a studio. Each one is built for one job: direct a full edit from one line, switch between vertical and horizontal without cutting anyone off (AI even rebuilds the scene for wide video), or cut every silence in seconds.</p>
+      <div class="cta"><a class="btn primary" href="#director">Start with AI Director</a><a class="btn" href="#dashboard">Open dashboard</a></div>
+    </div>
+    <div id="heroArt"></div>
+  </div>
+  <h2 class="sec">Studios <small>3 live · 4 coming soon</small></h2>
+  <div class="tools" id="tools"></div>
+  <h2 class="sec">Recent projects <small id="recentNote"></small></h2>
+  <div class="proj" id="recent"></div>
+</section>
+
+<!-- DASHBOARD -->
+<section class="wrap" data-view="dashboard" hidden>
+  <p class="kicker">Your workspace</p><h1 class="big">Dash<em>board</em></h1>
+  <div class="stats" style="margin-top:20px">
+    <div class="card stat"><small>Projects exported</small><b id="dProj">0</b></div>
+    <div class="card stat"><small>Minutes of footage edited</small><b id="dMin">0</b></div>
+    <div class="card stat"><small>Seconds cut (silence + dull parts)</small><b id="dCut">0</b></div>
+    <div class="card stat"><small>Credits left</small><b id="dLeft">30</b></div>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card"><h2 class="sec" style="margin-top:0">Projects</h2><div id="dTable"></div></div>
+    <div class="card"><h2 class="sec" style="margin-top:0">Usage by studio</h2><div class="bars" id="dBars"></div>
+      <p class="note" style="margin-top:16px">Projects are saved in this browser only (prototype). The full version keeps them in your account with cloud storage.</p></div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="wrap" data-view="settings" hidden>
+  <p class="kicker">Manage account</p><h1 class="big">My <em>account</em></h1>
+  <div class="acct">
+    <nav class="acnav" id="acNav" aria-label="Account sections">
+      <button data-p="profile" aria-current="page"><i>☺</i>Personal profile</button>
+      <button data-p="sessions"><i>▣</i>Active devices</button>
+      <button data-p="subscription"><i>◆</i>Subscription</button>
+      <button data-p="usage"><i>◔</i>Usage</button>
+      <button data-p="billing"><i>₹</i>Billing</button>
+    </nav>
+    <div class="acbody">
+      <!-- PROFILE -->
+      <div data-pane="profile">
+        <div class="phead">
+          <label class="bigav" title="Change photo"><span id="pAv">K</span><input type="file" id="pAvFile" accept="image/*" hidden><em>Change</em></label>
+          <div style="flex:1">
+            <div class="pnameRow" id="pNameView"><h2 id="pNameTxt">Creator</h2><button class="btn sm" id="pNameEdit">✎ Edit</button></div>
+            <div class="pnameRow" id="pNameForm" hidden><input id="pName" placeholder="Your name"><button class="btn sm primary" id="pNameOk" style="color:#fff">Save</button><button class="btn sm" id="pNameNo">Cancel</button></div>
+            <small class="status" id="pMailTxt"></small><input id="pMail" hidden><button class="linkbtn" id="pAvDel" hidden>Remove photo</button>
+          </div>
+        </div>
+        <div class="grid2 pcards">
+          <div class="card ccard"><div class="chead"><span>◎ Credits</span><a class="btn sm" href="#plans">Plans</a></div>
+            <b class="cbig" id="pcLeft">0 credits left</b><small class="status" id="pcPct"></small>
+            <div class="fhbar" style="--s:#ff8a1f;margin:10px 0 0"><span id="pcBar"></span></div>
+            <a class="btn primary sm" href="#plans" style="color:#fff;justify-self:end;margin-top:10px" id="pcTop">Top up</a></div>
+          <div class="card ccard"><div class="chead"><span>↗ Usage history</span><button class="linkbtn" data-goto="usage">See all</button></div>
+            <div class="spark mini" id="pcSpark"></div><p class="sparklbl" id="pcSparkL"></p></div>
+        </div>
+        <div class="rows">
+          <label class="row"><div><b>Auto-save exports to my Dashboard</b><small>Every video you export is listed in your Dashboard so you can find it again.</small></div><input type="checkbox" class="tgl" id="pAuto" checked></label>
+          <label class="row"><div><b>Show my videos in the Framely showcase</b><small>When on, new exports can be featured on our showcase page. Off keeps them private.</small></div><input type="checkbox" class="tgl" id="pShow"></label>
+          <div class="row"><div><b>Caption and hook language</b><small>Language used for hook text and captions.</small></div><select id="pLang" class="langsel sel"></select></div>
+          <div class="row"><div><b>Default format</b><small>Used when you open a studio.</small></div><select id="pFormat" class="sel"><option value="9:16">9:16 Reel / Short</option><option value="16:9">16:9 YouTube</option></select></div>
+          <label class="row"><div><b>Add a hook text to every edit</b><small>AI Director writes a short hook for the first seconds.</small></div><input type="checkbox" class="tgl" id="pHook" checked></label>
+          <label class="row"><div><b>Remove silences by default</b><small>Pauses are cut in every new edit.</small></div><input type="checkbox" class="tgl" id="pSil" checked></label>
+          <div class="row"><div><b>Channel or brand</b><small>Shown on your exports when Brand Kit arrives.</small></div><input id="pBrand" class="sel" placeholder="e.g. Kishore Creates"></div>
+          <div class="row"><div><b>Signed in with</b><small>How you log in to Framely.</small></div><input id="pProv" class="sel" readonly style="max-width:160px"></div>
+          <div class="row" id="pwRow"><div><b>Password</b><small id="pwHint">Sign in with your email and a password.</small></div><button class="btn sm" id="pwBtn">Set</button></div>
+          <div class="row sub" id="pwForm" hidden><div class="form" style="width:100%">
+            <div class="field" id="pwCurF"><label for="pwCur">Current password</label><input id="pwCur" type="password" autocomplete="current-password"></div>
+            <div class="field"><label for="pwNew">New password</label><input id="pwNew" type="password" autocomplete="new-password" placeholder="At least 6 characters"></div>
+            <p class="autherr" id="pwErr"></p><div><button class="btn primary sm" id="pwOk" style="color:#fff">Save password</button> <button class="btn sm" id="pwNo">Cancel</button></div></div></div>
+          <details class="row del"><summary><div><b>Manage account deletion</b><small>Delete your account and all your data.</small></div><span>⌄</span></summary>
+            <div class="delbox"><p>This deletes your profile, projects, credit history and saved cards. Credits left are lost and this cannot be undone.</p>
+            <div class="field"><label for="delTxt">Type DELETE to confirm</label><input id="delTxt" placeholder="DELETE"></div><p class="autherr" id="delErr"></p>
+            <button class="btn danger" id="delGo">Delete my account</button></div></details>
+        </div>
+        <button class="btn primary" id="pSave" hidden>Save</button><span class="saved" id="pSaved" hidden>Saved ✓</span>
+      </div>
+
+      <!-- SESSIONS -->
+      <div data-pane="sessions" hidden>
+        <h2 class="sec" style="margin-top:0">Active devices <small>where your account is logged in</small></h2>
+        <div class="rows" id="sesList"></div>
+        <button class="btn" id="sesAll" style="margin-top:12px">Log out all other devices</button>
+        <p class="note" style="margin-top:10px">If you see a device you don't know, log it out and change your password.</p>
+      </div>
+
+      <!-- SUBSCRIPTION -->
+      <div data-pane="subscription" hidden>
+        <div class="card subcard" id="subCard"></div>
+        <div class="rows" style="margin-top:14px">
+          <label class="row"><div><b>Auto-renew</b><small id="renHint">Your plan renews each month with fresh credits.</small></div><input type="checkbox" class="tgl" id="subRenew" checked></label>
+        </div>
+        <h2 class="sec">What's in your plan</h2><div class="card"><ul class="feat" id="subFeat"></ul></div>
+      </div>
+
+      <!-- USAGE -->
+      <div data-pane="usage" hidden>
+        <div class="card myplan">
+          <div class="mphead"><div><span class="tag live" id="mpTag">Your plan</span><h2 class="sec" style="margin:8px 0 2px" id="mpName">Free plan</h2><small class="status" id="mpRenew"></small></div><a class="btn primary" href="#plans" style="color:#fff" id="mpBtn">Upgrade plan</a></div>
+          <div class="facts" id="mpKpi" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+          <div class="fhbar" style="--s:#ff8a1f;margin:14px 0 4px"><span id="mpBar"></span></div><small class="status" id="mpBarTxt"></small>
+        </div>
+        <div class="grid2" style="margin-top:14px">
+          <div class="card"><h2 class="sec" style="margin-top:0">Credits used per day <small>last 30 days</small></h2><div class="spark" id="mpSpark"></div></div>
+          <div class="card"><h2 class="sec" style="margin-top:0">Most used services</h2><div id="mpTools"></div></div>
+        </div>
+        <h2 class="sec">AI models in your account</h2>
+        <div class="card"><div style="overflow:auto"><table id="mpModels"></table></div></div>
+        <h2 class="sec">Credit history <small>+ added, − used</small></h2>
+        <div class="card">
+          <div class="pills" id="mpFilter" style="margin-bottom:10px"><button data-v="all" aria-pressed="true">All</button><button data-v="use" aria-pressed="false">Used</button><button data-v="add" aria-pressed="false">Added</button></div>
+          <p class="htot" id="mpTot"></p>
+          <div style="overflow:auto;max-height:440px"><table id="mpHist"></table></div>
+        </div>
+      </div>
+
+      <!-- BILLING -->
+      <div data-pane="billing" hidden>
+        <h2 class="sec" style="margin-top:0">Payment methods</h2>
+        <div class="rows" id="pmList"></div>
+        <div class="card" style="margin-top:10px">
+          <div class="pills" id="pmType" style="margin-bottom:12px"><button data-v="card" aria-pressed="true">Add card</button><button data-v="upi" aria-pressed="false">Add UPI Autopay</button></div>
+          <div class="form" id="pmCard"><div class="field" style="grid-column:1/-1"><label for="cNum">Card number</label><input id="cNum" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456"></div>
+            <div class="field"><label for="cExp">Expiry (MM/YY)</label><input id="cExp" autocomplete="cc-exp" placeholder="08/29"></div><div class="field"><label for="cCvc">CVC</label><input id="cCvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123"></div>
+            <div class="field" style="grid-column:1/-1"><label for="cName">Name on card</label><input id="cName" autocomplete="cc-name"></div></div>
+          <div class="form" id="pmUpi" hidden><div class="field" style="grid-column:1/-1"><label for="uId">UPI ID</label><input id="uId" placeholder="yourname@okaxis"></div></div>
+          <p class="autherr" id="pmErr"></p><button class="btn primary" id="pmAdd" style="color:#fff">Save payment method</button>
+          <p class="note" style="margin-top:10px">Prototype: only the card type and last 4 digits are kept. In the full version the card is typed into the payment company's secure box, so Framely never sees the number.</p>
+        </div>
+        <h2 class="sec">Billing information <small>printed on your invoices</small></h2>
+        <div class="card"><div id="biView"></div>
+          <div class="form" id="biForm" hidden>
+            <div class="field"><label for="biName">Name or business</label><input id="biName"></div><div class="field"><label for="biMail">Billing email</label><input id="biMail" type="email"></div>
+            <div class="field"><label for="biGst">GSTIN (optional)</label><input id="biGst" placeholder="33ABCDE1234F1Z5"></div><div class="field"><label for="biState">State</label><input id="biState" placeholder="Tamil Nadu"></div>
+            <div class="field" style="grid-column:1/-1"><label for="biAddr">Address</label><input id="biAddr"></div><div class="field"><label for="biPin">PIN code</label><input id="biPin" inputmode="numeric"></div>
+            <div style="grid-column:1/-1"><button class="btn primary sm" id="biOk" style="color:#fff">Save</button> <button class="btn sm" id="biNo">Cancel</button></div></div>
+          <button class="btn sm" id="biEdit" style="margin-top:10px">Manage</button></div>
+        <h2 class="sec">Invoices</h2>
+        <div class="card"><div style="overflow:auto"><table id="invTbl"></table></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="invModal" hidden><div class="invbox" role="dialog" aria-label="Invoice"><div id="invBody"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn sm" id="invPrint">Print / Save PDF</button><button class="btn sm primary" id="invClose" style="color:#fff">Close</button></div></div></div>
+</section>
+
+<!-- ADMIN · hidden owner console (only via secret link) -->
+<section class="hq" data-view="admin" hidden>
+  <div class="hqlogin" id="admLogin">
+    <div class="hqcard">
+      <div class="hqbrand"><span class="hqlogo">F</span><div><b>Framely HQ</b><small>Owner console</small></div></div>
+      <h1 id="admLTitle">Owner sign in</h1>
+      <p class="hqmute" id="admLHint">Private page. Only the owner login opens it.</p>
+      <label>Owner email<input id="admMail" type="email" autocomplete="username"></label>
+      <label>Admin password<input id="admPass" type="password" autocomplete="current-password" placeholder="At least 8 characters"></label>
+      <p class="hqerr" id="admErr"></p>
+      <button class="hqbtn pri" id="admGo">Open console</button>
+      <p class="hqmute small">Prototype: checked in this browser. In the full version the server allows only your email, with a 2-step code.</p>
+    </div>
+  </div>
+  <div class="hqapp" id="admBody" hidden>
+    <aside class="hqside">
+      <div class="hqbrand"><span class="hqlogo">F</span><div><b>Framely HQ</b><small>Owner console</small></div></div>
+      <nav class="hqnav" id="hqNav">
+        <button data-s="overview" aria-current="page">Overview</button>
+        <button data-s="tools">Tools</button>
+        <button data-s="users">Customers</button>
+        <button data-s="plans">Plans & pricing</button>
+        <button data-s="jobs">AI jobs</button>
+        <button data-s="revenue">Revenue</button>
+        <button data-s="fal">fal balance<span class="hqdot" id="hqFalDot"></span></button>
+        <button data-s="settings">Settings</button>
+        <button data-s="activity">Activity log</button>
+      </nav>
+      <div class="hqsidefoot"><a class="hqbtn" href="#home">Open app ↗</a><button class="hqbtn" id="admOut">Sign out</button></div>
+    </aside>
+    <main class="hqmain">
+      <header class="hqtop"><div><h1 id="hqTitle">Overview</h1><p class="hqmute" id="hqSub"></p></div><div class="hqtopr" id="hqTopR"></div></header>
+      <div class="hqbanner" id="hqBanner" hidden></div>
+
+      <div data-hq="overview">
+        <div class="kpis" id="ovKpi"></div>
+        <div class="hqgrid2">
+          <div class="hqpanel"><h2>Revenue vs AI cost <small>last 14 days · ₹</small></h2><div class="dual" id="ovChart"></div><p class="legend"><span class="lg a"></span>Revenue <span class="lg b"></span>fal cost</p></div>
+          <div class="hqpanel"><h2>Tool usage <small>credits spent</small></h2><div id="ovTools"></div></div>
+        </div>
+        <div class="hqpanel"><h2>Latest AI jobs <button class="hqlink" data-go="jobs">See all</button></h2><div class="tblw"><table class="ht" id="ovJobs"></table></div></div>
+      </div>
+
+      <div data-hq="tools" hidden>
+        <div class="hqpanel"><h2>Tools in the app <small>switch a tool on, off or to "coming soon"; changes reach the app instantly</small></h2>
+          <div class="tblw"><table class="ht" id="tlTbl"></table></div>
+          <div class="hqrow"><button class="hqbtn pri" id="tlSave">Save tools</button><span class="hqok" id="tlOk" hidden>Saved ✓</span></div>
+          <p class="hqmute small">Live: everyone can use it. Beta: usable, marked Beta. Paused: shown but locked (for fixes). Coming soon: shown with a Soon tag. Hidden: not shown at all.</p></div>
+      </div>
+
+      <div data-hq="users" hidden>
+        <div class="hqpanel"><h2>Customers <input class="hqsearch" id="usQ" placeholder="Search name or email"></h2>
+          <div class="tblw"><table class="ht" id="usTbl"></table></div></div>
+      </div>
+
+      <div data-hq="plans" hidden>
+        <div class="hqpanel"><h2>Plans <small>price, monthly credits and limits</small></h2><div class="tblw"><table class="ht edit" id="plTbl"></table></div>
+          <label class="hqinline">Free credits for every new account <input type="number" id="plFree" min="0" step="1"></label>
+          <div class="hqrow"><button class="hqbtn pri" id="plSave">Save plans</button><button class="hqbtn" id="plReset">Reset to defaults</button><span class="hqok" id="plOk" hidden>Saved ✓</span></div></div>
+        <div class="hqpanel"><h2>Margin check <small>what each AI second earns</small></h2><div id="plMargin"></div></div>
+      </div>
+
+      <div data-hq="jobs" hidden>
+        <div class="hqpanel"><h2>AI jobs <small>every export that spent credits</small></h2><div class="tblw"><table class="ht" id="jbTbl"></table></div></div>
+      </div>
+
+      <div data-hq="revenue" hidden>
+        <div class="kpis" id="rvKpi"></div>
+        <div class="hqpanel"><h2>Payments</h2><div class="tblw"><table class="ht" id="rvTbl"></table></div><p class="hqmute small">Prototype: built from the demo checkouts in this browser. Live payments come from Razorpay.</p></div>
+      </div>
+
+      <div data-hq="fal" hidden>
+        <div class="falh" id="falHero" data-s="ok"><div class="light"><span></span></div><div><small>fal.ai balance</small><b id="fhRem">$0</b><p id="fhMsg"></p><div class="fhbar"><span id="fhBar"></span><i id="fhMin"></i></div></div><div class="fhbtns"><a class="hqbtn pri" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener">Top up on fal ↗</a><button class="hqbtn" id="fhTest">Send test alert</button></div></div>
+        <div class="kpis" id="falKpi"></div>
+        <div class="hqgrid2">
+          <div class="hqpanel"><h2>Daily fal spend <small>USD · last 14 days</small></h2><div class="spark hqspark" id="falChart"></div></div>
+          <div class="hqpanel"><h2>Top-ups</h2><div class="hqrow"><input type="number" id="tuAmt" value="200" min="1"><button class="hqbtn pri" id="tuAdd">Log top-up</button></div><div class="tblw"><table class="ht" id="falLog"></table></div></div>
+        </div>
+        <div class="hqgrid2">
+          <div class="hqpanel"><h2>Low-balance alerts</h2>
+            <label class="hqinline">Alert below (USD)<input id="alMin" type="number" min="1"></label>
+            <label class="hqinline">…or when it runs out within (days)<input id="alDays" type="number" min="1"></label>
+            <label class="hqinline">Alert email<input id="alMail" type="email"></label>
+            <label class="hqsw">Phone / browser notification<input type="checkbox" class="tgl" id="alPush"></label>
+            <label class="hqsw">Email alert<input type="checkbox" class="tgl" id="alEm"></label>
+            <label class="hqsw">WhatsApp alert (soon)<input type="checkbox" class="tgl" id="alWa" disabled></label>
+            <div class="hqrow"><button class="hqbtn pri" id="alSave">Save alerts</button><span class="hqok" id="alSaved" hidden>Saved ✓</span></div>
+            <p class="hqmute small" id="alPushNote"></p></div>
+          <div class="hqpanel"><h2>Alert history</h2><ul class="alog" id="alLog"></ul></div>
+        </div>
+      </div>
+
+      <div data-hq="settings" hidden>
+        <div class="hqpanel"><h2>App switches</h2>
+          <label class="hqsw">New sign-ups open<input type="checkbox" class="tgl" id="swSign"></label>
+          <label class="hqsw">"Continue with Google" button<input type="checkbox" class="tgl" id="swGoogle"></label>
+          <label class="hqsw">Watermark on Free and Basic<input type="checkbox" class="tgl" id="swWm"></label>
+          <label class="hqsw">Maintenance mode (pause all exports)<input type="checkbox" class="tgl" id="swMaint"></label>
+          <div class="hqrow"><button class="hqbtn pri" id="cfgSave">Save switches</button><span class="hqok" id="cfgSaved" hidden>Saved ✓</span></div></div>
+        <div class="hqpanel"><h2>Demo data <small>fill the console with sample customers to show it</small></h2>
+          <div class="hqrow"><button class="hqbtn" id="dmAdd">Add 12 sample customers</button><button class="hqbtn" id="dmDel">Remove sample customers</button><span class="hqok" id="dmOk" hidden></span></div></div>
+        <div class="hqpanel"><h2>Owner login</h2><p class="hqmute" id="ownInfo"></p>
+          <label class="hqinline">New admin password<input id="ownPw" type="password" placeholder="At least 8 characters"></label>
+          <div class="hqrow"><button class="hqbtn" id="ownSave">Change password</button><span class="hqok" id="ownOk" hidden>Changed ✓</span></div>
+          <p class="hqmute small">Keep the console link private. It is not linked anywhere in the app.</p></div>
+        <div class="hqpanel"><h2>What the live version needs</h2><ul class="hqlist"><li>fal balance read every 15 minutes from fal's billing API (server, admin key)</li><li>Phone alerts by web push, email alerts by Resend, WhatsApp later</li><li>Customers, plans, tools and jobs stored in Supabase so every change reaches all users</li><li>Payments and invoices from Razorpay</li></ul></div>
+      </div>
+
+      <div data-hq="activity" hidden>
+        <div class="hqpanel"><h2>Activity log <small>alerts and owner changes</small></h2><ul class="alog" id="actLog"></ul></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- PLANS -->
+<section class="wrap" data-view="plans" hidden>
+  <p class="kicker">Pricing</p><h1 class="big">Choose your <em>plan</em></h1>
+  <p class="status" style="margin-top:10px">Monthly plans · prices include GST · cancel any time · unused credits roll over for 12 months</p>
+  <div class="plans" id="plansGrid" style="margin-top:18px"></div>
+  <p class="saved" id="upMsg" style="margin:12px 0 0"></p>
+  <h2 class="sec">Need more credits? <small>top up any time, at your plan's rate</small></h2>
+  <div class="card extra" id="extra"></div>
+  <p class="status" style="margin-top:10px">Every new account gets <b>30 free credits</b> to try. Silence Cutter is always free.</p>
+  <h2 class="sec">How credits work <small>you pay only for what you make</small></h2>
+  <div class="card"><div style="overflow:auto"><table id="rateTbl"></table></div>
+  <p class="note" style="margin-top:14px">1 credit ≈ ₹1. Credits are charged when you export, for the final length of the video. If an AI job fails, the credits come back automatically.</p></div>
+</section>
+
+<!-- STUDIO (shared by all tools) -->
+<section class="wrap" data-view="studio" hidden>
+  <header class="shead">
+    <div><p class="kicker" id="sKick">Studio</p><h1 id="sName">Studio</h1><p id="sTag"></p><div class="steps" id="sSteps"></div></div>
+    <div class="art" id="sArt"></div>
+  </header>
+
+  <div class="studio">
+    <aside class="card panel" aria-label="Tool settings">
+      <!-- UPLOAD -->
+      <div class="upbox" id="upbox">
+        <div class="upempty" id="upEmpty" role="button" tabindex="0"><span class="upicon">⇪</span><b>Upload your video</b><small>Drag a file here · MP4 / MOV · keeps your quality</small><span class="btn primary sm" style="color:#fff;margin-top:6px">⇪ Upload video</span></div>
+        <div class="upfull" id="upFull" hidden><video id="thumbv" muted playsinline loop autoplay></video><div class="upmeta"><span class="live">● Preview</span><b id="upName">video.mp4</b><small id="upInfo"></small><button class="btn sm" id="upReplace">Replace video</button></div></div>
+        <div class="updemos"><span>Try a demo:</span><button class="btn sm" data-demo="podcast">Podcast 16:9</button><button class="btn sm" data-demo="vlog">Vlog 9:16</button></div>
+      </div>
+      <!-- AI DIRECTOR -->
+      <div class="grp" data-for="director"><h3>Director's brief</h3>
+        <textarea id="prompt" rows="4" aria-label="Director instruction" placeholder="e.g. Make this vlog a 30 sec reel, cut the boring parts, add a hook text"></textarea>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="grp" data-for="director"><span class="lbl">Length</span><div class="pills" id="dLen"><button data-v="auto" aria-pressed="true">Auto</button><button data-v="15">15 s</button><button data-v="30">30 s</button><button data-v="60">60 s</button></div></div>
+      <div class="grp" data-for="director"><span class="lbl">Pace</span><div class="pills" id="dPace"><button data-v="calm">Calm</button><button data-v="balanced" aria-pressed="true">Balanced</button><button data-v="fast">Fast cuts</button></div></div>
+      <div class="grp" data-for="director"><span class="lbl">Format</span><div class="pills" id="dFormat"><button data-v="9:16" aria-pressed="true">9:16</button><button data-v="16:9">16:9</button></div></div>
+      <div class="grp" data-for="director"><label class="lbl" for="lang">On-screen text language</label><select id="lang" class="sel langsel"></select>
+        <label class="switch">Remove silences<input type="checkbox" id="dSil" checked></label>
+        <label class="switch">Add hook text<input type="checkbox" id="dHook" checked></label></div>
+
+      <!-- SMART REFRAME -->
+      <div class="grp" data-for="reframe"><p class="step-h">Step 1 · Direction</p>
+        <div class="pills dirs" id="rDir"><button data-v="v" aria-pressed="true"><span class="shp"><i class="w"></i>→<i class="t"></i></span>To vertical 9:16<small>Reels · Shorts · Stories</small></button><button data-v="h"><span class="shp"><i class="t"></i>→<i class="w"></i></span>To horizontal 16:9<small>YouTube · TV · Web</small></button></div>
+        <small class="lbl" id="rDirHint">Picked automatically from your clip. You can change it.</small></div>
+      <div class="grp" data-for="reframe" data-dir="v"><p class="step-h">Step 2 · Keep people in frame</p><span class="lbl">Who to follow</span><div class="pills" id="rFocus"><button data-v="all" aria-pressed="true">Everyone</button><button data-v="main">Main person</button></div></div>
+      <div class="grp" data-for="reframe" data-dir="v"><span class="lbl">If people don't fit in the frame</span><div class="pills" id="rFall"><button data-v="blur" aria-pressed="true">Blur-fill</button><button data-v="split" disabled title="Coming soon">Split-screen · soon</button></div></div>
+      <div class="grp" data-for="reframe" data-dir="v"><div class="rng"><label for="rSmooth">Camera smoothness</label><output id="rSmoothO">Smooth</output></div><input type="range" id="rSmooth" min="1" max="4" value="2"></div>
+      <div class="grp" data-for="reframe" data-dir="h"><p class="step-h">Step 2 · Fill the sides</p><div class="pills" id="xFill"><button data-v="ai" aria-pressed="true">AI Scene Recreate</button><button data-v="blur">Blur (quick)</button></div><small class="lbl">AI rebuilds the real room around the subject. Blur is fast and cheap.</small></div>
+      <div class="grp" data-for="reframe" data-dir="h" data-fill="ai"><p class="step-h">Step 3 · AI scene</p><div class="falbox"><b>⚡ fal · LTX 2.3 Quality Outpaint</b><small>Keeps your video in the middle and paints new scene on the left and right, following the scene description below. Up to 20 s per clip. The output keeps your video's own quality: 1080p in gives 1080p out, 720p in gives 720p out. No upscaling.</small><span id="falState" class="falst">Checking fal connection…</span></div><div class="pills" id="xEngine" hidden><button data-v="ltx" aria-pressed="true">LTX</button></div></div>
+      <div class="grp" data-for="none" hidden><span class="lbl">Resolution</span><div class="pills" id="xRes"><button data-v="720" aria-pressed="true">720p</button><button data-v="1080" title="Pro and Ultra">1080p · Pro</button></div></div>
+      <div class="grp" data-for="reframe" data-dir="h" data-fill="ai"><label class="lbl" for="xScene">Scene description (AI fills this in, you can edit)</label><textarea id="xScene" rows="3" placeholder="e.g. A bright home kitchen with white tiles, wooden shelves and a window on the left"></textarea></div>
+      <div class="cost" data-for="reframe"><small>Credits for this clip</small><b id="xCost">–</b><small id="xCostNote">Load a clip to see the estimate.</small></div>
+
+      <!-- SILENCE CUTTER -->
+      <div class="grp" data-for="silence"><h3>Cut settings</h3><div class="rng"><label for="sSens">Sensitivity</label><output id="sSensO">Medium</output></div><input type="range" id="sSens" min="1" max="10" value="5"></div>
+      <div class="grp" data-for="silence"><div class="rng"><label for="sMin">Shortest pause to cut</label><output id="sMinO">0.6 s</output></div><input type="range" id="sMin" min="2" max="20" value="6"></div>
+      <div class="grp" data-for="silence"><div class="rng"><label for="sPad">Breathing room</label><output id="sPadO">0.10 s</output></div><input type="range" id="sPad" min="0" max="40" value="10"></div>
+      <p class="note" data-for="silence" style="border:0;padding:0;margin:0">Changes apply live. No AI needed, it runs instantly in your browser.</p>
+
+      <div class="runrow"><button class="btn primary" id="go" disabled>Run</button><button class="btn" id="mic" hidden aria-label="Speak your brief">🎙</button></div>
+      <p class="note" id="sNote"></p>
+    </aside>
+
+    <div class="right">
+      <div class="card mon">
+        <div class="stage" id="stage">
+          <span class="badge" id="badge" hidden></span>
+          <canvas id="cv" width="540" height="960" hidden></canvas>
+          <div class="drop" id="drop"><div class="empty"><b id="dropT">Your output shows here</b><span id="dropS">Upload a video on the left (or drop it here). The finished result plays in this big window.</span></div></div>
+        </div>
+        <div class="controls">
+          <button class="btn" id="play" disabled>▶ Preview</button>
+          <button class="btn" id="exp" disabled>Export</button>
+          <span class="credline" id="credLine"></span><span class="time" id="time">0:00 / 0:00</span>
+        </div>
+        <div class="out" id="out" hidden><p class="status" id="outmsg"></p><video id="outv" controls playsinline></video></div>
+        <input type="file" id="file" accept="video/*" hidden>
+      </div>
+
+      <div class="card rep">
+        <div class="repgrid">
+          <div><h2 id="repT">Plan</h2><p class="status" id="status">Load a video to begin.</p><div class="summary" id="summary">No plan yet.</div><ul class="seglist" id="segs"></ul></div>
+          <div><div class="facts" style="margin-top:0"><div class="fact"><small>Original</small><b id="fOrig">–</b></div><div class="fact"><small>Final</small><b id="fOut">–</b></div><div class="fact"><small id="fSafeL">Frame</small><b id="fSafe">–</b></div></div><div class="ovs" id="ovs"></div></div>
+        </div>
+      </div>
+
+      <div class="card tl" aria-label="Timeline">
+        <h2>Timeline</h2>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="track" id="track"><canvas id="wave"></canvas><div class="head" id="head" style="left:0"></div></div>
+        <div class="legend"><span><i style="background:var(--ac)"></i>Keep</span><span><i style="border:2px dashed var(--ac)"></i>Turned off by you</span><span><i style="background:repeating-linear-gradient(135deg,#1f1f25 0 4px,var(--panel2) 4px 8px)"></i>Cut</span><span><i style="background:var(--rec);height:5px"></i>Silence (detected)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+<video id="v" playsinline hidden></video>
+<script>
+{
+const $=id=>document.getElementById(id);
+const v=$('v'),cv=$('cv'),cx=cv.getContext('2d');
+const fmt=t=>{t=Math.max(0,t||0);const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+String(s).padStart(2,'0')};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const once=(el,ev)=>new Promise(r=>el.addEventListener(ev,r,{once:true}));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,x){try{localStorage.setItem(k,JSON.stringify(x))}catch(e){}}};
+const LANGS=['English','Hindi','Tamil','Telugu','Malayalam','Kannada','Bengali','Marathi','Gujarati','Punjabi'];
+document.querySelectorAll('.langsel').forEach(s=>s.innerHTML=LANGS.map(l=>`<option>${l}</option>`).join(''));
+
+/* ---------- art ---------- */
+const ART={
+director:`<svg viewBox="0 0 320 200" aria-hidden="true"><defs><linearGradient id="gD" x1="0" x2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#ff3d2e"/></linearGradient></defs><rect width="320" height="200" fill="#120f08"/><circle cx="250" cy="40" r="90" fill="#ffc83d" opacity=".12"/><g transform="translate(60 70)"><rect y="30" width="150" height="90" rx="8" fill="#1d1d1f" stroke="#ffc83d" stroke-width="2"/><g transform="rotate(-14 0 30)"><rect y="6" width="150" height="24" rx="4" fill="#ffc83d"/><path d="M14 6l14 24M44 6l14 24M74 6l14 24M104 6l14 24M134 6l12 20" stroke="#111" stroke-width="9"/></g><text x="16" y="70" font-family="Bebas Neue" font-size="20" fill="#ffc83d">SCENE 01</text><text x="16" y="98" font-family="Bebas Neue" font-size="20" fill="#fff">TAKE 03</text></g><rect x="226" y="96" width="62" height="74" rx="10" fill="url(#gD)"/><path d="M248 118l22 15-22 15z" fill="#111"/><rect x="0" y="186" width="320" height="14" fill="#000"/><path d="M8 190h10v6H8zm24 0h10v6H32zm24 0h10v6H56zm24 0h10v6H80zm24 0h10v6h-10zm24 0h10v6h-10zm24 0h10v6h-10zm24 0h10v6h-10zm24 0h10v6h-10zm24 0h10v6h-10zm24 0h10v6h-10zm24 0h10v6h-10zm24 0h10v6h-10z" fill="#333"/></svg>`,
+reframe:`<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#0b1416"/><g stroke="#19e3c4" stroke-opacity=".08"><path d="M0 40h320M0 80h320M0 120h320M0 160h320M40 0v200M80 0v200M120 0v200M160 0v200M200 0v200M240 0v200M280 0v200"/></g><rect x="24" y="40" width="272" height="124" rx="8" fill="#13262a" stroke="#2c4a4f"/><circle cx="118" cy="88" r="16" fill="#3d8bff"/><rect x="98" y="106" width="40" height="58" rx="14" fill="#3d8bff"/><circle cx="196" cy="90" r="15" fill="#ffb547"/><rect x="177" y="107" width="38" height="57" rx="14" fill="#ffb547"/><rect x="88" y="28" width="140" height="148" rx="10" fill="none" stroke="#19e3c4" stroke-width="3"/><path d="M88 48v-20h20M228 48v-20h-20M88 156v20h20M228 156v20h-20" stroke="#7dfbe6" stroke-width="5" fill="none"/><text x="236" y="192" font-family="Bebas Neue" font-size="16" fill="#19e3c4">16:9 → 9:16</text></svg>`,
+recreate:`<svg viewBox="0 0 320 200" aria-hidden="true"><defs><linearGradient id="gX" x1="0" x2="1"><stop offset="0" stop-color="#ffb547"/><stop offset=".5" stop-color="#ff7a59"/><stop offset="1" stop-color="#4cc9f0"/></linearGradient></defs><rect width="320" height="200" fill="#0d1018"/><rect x="20" y="30" width="280" height="140" rx="10" fill="url(#gX)" opacity=".22"/><path d="M20 140l40-30 30 18 30-26v68H20z" fill="#ffb547" opacity=".45"/><path d="M200 136l36-34 34 24 30-12v56H200z" fill="#4cc9f0" opacity=".45"/><rect x="120" y="30" width="80" height="140" rx="8" fill="#1a1e2a" stroke="#fff" stroke-opacity=".7" stroke-width="2"/><circle cx="160" cy="82" r="16" fill="#ff7a59"/><rect x="142" y="100" width="36" height="70" rx="12" fill="#ff7a59"/><path d="M112 100h-30m8-8l-8 8 8 8M208 100h30m-8-8l8 8-8 8" stroke="#fff" stroke-width="3" fill="none"/><text x="20" y="194" font-family="Bebas Neue" font-size="16" fill="#4cc9f0">AI OUTPAINT · 9:16 → 16:9</text></svg>`,
+silence:`<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#0e110b"/><g fill="#b6ff3d">${Array.from({length:44},(_,i)=>{const x=14+i*6.6;const gap=(i>12&&i<19)||(i>30&&i<35);const h=gap?3:12+Math.abs(Math.sin(i*1.7))*58;return`<rect x="${x.toFixed(1)}" y="${(100-h/2).toFixed(1)}" width="4" height="${h.toFixed(1)}" rx="2" opacity="${gap?.25:1}"/>`}).join('')}</g><rect x="94" y="40" width="34" height="120" fill="#ff4a1c" opacity=".2" stroke="#ff4a1c" stroke-dasharray="4 4"/><rect x="214" y="40" width="22" height="120" fill="#ff4a1c" opacity=".2" stroke="#ff4a1c" stroke-dasharray="4 4"/><text x="98" y="32" font-family="Bebas Neue" font-size="16" fill="#ff4a1c">CUT</text><text x="212" y="32" font-family="Bebas Neue" font-size="16" fill="#ff4a1c">CUT</text></svg>`,
+captions:`<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#121018"/><rect x="40" y="118" width="240" height="34" rx="8" fill="#c084fc"/><text x="160" y="142" text-anchor="middle" font-family="Plus Jakarta Sans" font-weight="800" font-size="18" fill="#111">வணக்கம் · नमस्ते · Hello</text><rect x="70" y="40" width="180" height="60" rx="10" fill="#1f1b2b"/></svg>`,
+shorts:`<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#16100e"/><rect x="20" y="60" width="140" height="80" rx="8" fill="#2a1d18"/><g fill="#ff7a59"><rect x="190" y="30" width="30" height="54" rx="6"/><rect x="230" y="30" width="30" height="54" rx="6"/><rect x="270" y="30" width="30" height="54" rx="6"/><rect x="190" y="116" width="30" height="54" rx="6" opacity=".6"/><rect x="230" y="116" width="30" height="54" rx="6" opacity=".6"/></g><path d="M166 100h18" stroke="#fff" stroke-width="3"/></svg>`,
+voice:`<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#0e1218"/><rect x="146" y="50" width="28" height="60" rx="14" fill="#60a5fa"/><path d="M130 96a30 30 0 0 0 60 0M160 126v24" stroke="#60a5fa" stroke-width="4" fill="none"/><path d="M60 100c10-30 20 30 30 0s20 30 30 0M200 100c10-30 20 30 30 0s20 30 30 0" stroke="#60a5fa" stroke-opacity=".5" stroke-width="3" fill="none"/></svg>`,
+brand:`<svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#141210"/><g><circle cx="90" cy="100" r="26" fill="#ffc83d"/><circle cx="150" cy="100" r="26" fill="#ff5a1f"/><circle cx="210" cy="100" r="26" fill="#ff1f4b"/></g><text x="160" y="168" text-anchor="middle" font-family="Bebas Neue" font-size="22" fill="#fff">YOUR LOGO · FONTS · COLOURS</text></svg>`};
+$('heroArt').innerHTML=`<svg viewBox="0 0 420 300" aria-hidden="true"><defs><linearGradient id="gH" x1="0" x2="1"><stop offset="0" stop-color="#ffb000"/><stop offset=".5" stop-color="#ff5a1f"/><stop offset="1" stop-color="#ff1f4b"/></linearGradient></defs><circle cx="150" cy="150" r="110" fill="none" stroke="url(#gH)" stroke-width="16"/><circle cx="150" cy="150" r="22" fill="url(#gH)"/>${[0,60,120,180,240,300].map(a=>{const r=a*Math.PI/180;return`<circle cx="${(150+62*Math.cos(r)).toFixed(1)}" cy="${(150+62*Math.sin(r)).toFixed(1)}" r="22" fill="#1b1b21" stroke="#ff5a1f" stroke-opacity=".5"/>`}).join('')}<path d="M250 230 Q330 250 410 180" stroke="url(#gH)" stroke-width="10" fill="none" stroke-linecap="round"/><g transform="translate(300 40)"><rect width="100" height="150" rx="14" fill="#16161b" stroke="#ffffff22"/><rect x="10" y="12" width="80" height="96" rx="8" fill="url(#gH)" opacity=".8"/><path d="M42 46l24 14-24 14z" fill="#fff"/><rect x="10" y="118" width="60" height="8" rx="4" fill="#ffffff44"/><rect x="10" y="132" width="40" height="8" rx="4" fill="#ffffff22"/></g></svg>`;
+
+/* ---------- tools ---------- */
+const TOOLS={
+ director:{live:1,c:'#ffc83d',name:'AI Director',kick:'Studio 01 · Direct',tag:'Type one line. AI watches your footage, cuts the boring parts, picks the format and writes the hook.',card:'One-line prompt to a finished, cut, captioned edit.',run:'Direct it',rep:"Director's edit plan",safe:'Reframe safety',
+  steps:['Footage','Your brief','AI cut + hook','Final reel'],note:'<b>Real here:</b> AI plan from your prompt + frames, silence detection, people-safe reframe, export. <b>Full version:</b> speech captions in 10+ languages, music, 1080p server render.'},
+ reframe:{live:1,c:'#19e3c4',name:'Smart Reframe',kick:'Studio 02 · Reframe',tag:'Switch any video between vertical 9:16 and horizontal 16:9. Going vertical, the camera follows people. Going horizontal, AI rebuilds the scene on both sides.',card:'16:9 ⇄ 9:16. People stay in frame; AI rebuilds the sides for wide video.',run:'Reframe',rep:'Reframe report',safe:'Frame',
+  steps:['Upload clip','Pick direction','People-safe crop / AI scene fill','Export 9:16 or 16:9'],note:'<b>Real here:</b> AI finds people and keeps them in the crop; blur-fill when they don\'t fit. <b>Preview only:</b> the AI Scene Recreate fill (the full version uses LTX 2.3 video outpainting, already tested on fal.ai).'},
+ recreate:{hide:1,c:'#19e3c4',name:'Smart Reframe'},
+ silence:{live:1,c:'#b6ff3d',name:'Silence Cutter',kick:'Studio 03 · Cut',tag:'Removes every pause and dead air from talking videos. Tune it with three sliders and watch the cut change live.',card:'Jump-cut every pause. Live sliders, no waiting.',run:'Cut silences',rep:'Cut list',safe:'Cuts made',
+  steps:['Audio','Waveform','Find pauses','Tight cut'],note:'<b>Real here:</b> everything. It reads your audio in the browser; no upload, no AI cost.'},
+ captions:{c:'#c084fc',name:'Auto Captions',card:'Speech to styled captions in Tamil, Hindi, Telugu and more.'},
+ shorts:{c:'#ff7a59',name:'Long to Shorts',card:'Find the best 5 moments in a long video and make reels.'},
+ voice:{c:'#60a5fa',name:'AI Voiceover',card:'Natural Indian-language voiceover from a script.'},
+ brand:{c:'#ffb000',name:'Brand Kit',card:'Your logo, fonts and colours on every export.'}};
+
+
+
+/* ---------- side menu: Studio group ---------- */
+function setStudioOpen(o){$('studioBtn').setAttribute('aria-expanded',o);$('studioSub').hidden=!o}
+setStudioOpen(store.get('aid.studioOpen',false));
+$('studioBtn').onclick=()=>{const o=$('studioSub').hidden;setStudioOpen(o);store.set('aid.studioOpen',o)};
+/* ---------- prefs + projects ---------- */
+const prefs=Object.assign({name:'',brand:'',lang:'English',format:'9:16',hook:true,sil:true},store.get('aid.prefs',{}));if(!['9:16','16:9'].includes(prefs.format))prefs.format='9:16';
+function loadPrefs(){$('pName').value=prefs.name;$('pBrand').value=prefs.brand;$('pLang').value=prefs.lang;$('pFormat').value=prefs.format;$('pHook').checked=prefs.hook;$('pSil').checked=prefs.sil;
+ $('lang').value=prefs.lang;$('dHook').checked=prefs.hook;$('dSil').checked=prefs.sil;setPill('dFormat',prefs.format);
+ $('hello').textContent=prefs.name?`Vanakkam, ${prefs.name}`:'Welcome to Framely'}
+$('pSave').onclick=()=>{Object.assign(prefs,{name:$('pName').value.trim(),brand:$('pBrand').value.trim(),lang:$('pLang').value,format:$('pFormat').value,hook:$('pHook').checked,sil:$('pSil').checked});store.set('aid.prefs',prefs);loadPrefs();$('pSaved').hidden=false;setTimeout(()=>$('pSaved').hidden=true,1800)};
+/* ---------- credits ---------- */
+const CR={crop:1,director:2,ltx720:15,ltx1080:15};
+const PLANS=[
+ {id:'basic',n:'Basic',inr:499,cr:500,ai:60,res:720,wm:1,jobs:1,extra:99,feat:['500 credits every month (≈ 33 s of AI Scene Recreate, or 8 min of Reframe crop)','All studios: AI Director, Smart Reframe, Silence Cutter','Export in your video\'s own quality','AI clips up to 1 min','Small Framely watermark','1 job at a time']},
+ {id:'pro',n:'Pro',inr:1299,cr:1400,ai:120,res:1080,wm:0,jobs:2,extra:99,hot:1,feat:['1,400 credits every month (≈ 93 s of AI Scene Recreate)','Everything in Basic','No watermark','AI clips up to 2 min','Captions in 10+ Indian languages (soon)','2 jobs at a time']},
+ {id:'ultra',n:'Ultra',inr:2999,cr:3300,ai:180,res:1080,wm:0,jobs:4,extra:95,feat:['3,300 credits every month (≈ 3.6 min of AI Scene Recreate)','Everything in Pro','AI clips up to 3 min','Early access to new AI engines','Brand Kit: your logo and fonts (soon)','4 jobs at a time, priority queue','Cheapest extra credits']}];
+const FREE={id:'free',n:'Free',ai:60,res:720,wm:1,extra:99};
+/* per-customer data: every account has its own plan, credits, history and projects */
+const ukey=(k,m)=>k+':'+(m||(store.get('aid.user',null)||{}).email||'guest');
+const plan=(m)=>PLANS.find(p=>p.id===store.get(ukey('aid.plan',m),'free'))||FREE;
+const credits=(m)=>store.get(ukey('aid.credits',m),30);
+const ledger=(m)=>store.get(ukey('aid.ledger',m),[]);
+function addLedger(type,cr,note,x){const L=ledger();L.push(Object.assign({t:Date.now(),type,cr,note,bal:credits()},x||{}));store.set(ukey('aid.ledger'),L.slice(-300))}
+function setCredits(n,type,note,x){const before=credits(),v=Math.max(0,Math.round(n));store.set(ukey('aid.credits'),v);if(type)addLedger(type,v-before,note,x);meter()}
+function initAccount(m){if(store.get(ukey('aid.ledger',m),null)===null){const f=admCfg().freeCr??30;store.set(ukey('aid.credits',m),f);store.set(ukey('aid.ledger',m),[{t:Date.now(),type:'bonus',cr:f,note:`Welcome bonus · ${f} free credits`,bal:f}])}}
+const inr=n=>'₹'+n.toLocaleString('en-IN');
+function renderPlans(){const cur=plan().id;
+ $('plansGrid').innerHTML=PLANS.map(p=>`<div class="plan${p.hot?' hot':''}${cur===p.id?' cur':''}"><span class="tag${p.hot?' live':''}">${cur===p.id?'Your plan':p.hot?'Most popular':p.n==='Basic'?'Start here':'For power creators'}</span><h3 style="margin:0;font:400 30px/1 'Bebas Neue';letter-spacing:.05em">${p.n}</h3><div class="price">${inr(p.inr)} <small>/ month</small></div><span class="crd">${p.cr.toLocaleString('en-IN')} credits / month</span><ul class="feat">${p.feat.map(f=>`<li>${f}</li>`).join('')}</ul><button class="btn${p.hot?' primary':''}" ${p.hot?'style="color:#fff"':''} data-plan="${p.id}" ${cur===p.id?'disabled':''}>${cur===p.id?'Current plan':'Choose '+p.n}</button></div>`).join('');
+ const pl=plan();$('extra').innerHTML=`<span><b>${pl.n} plan rate:</b> ${inr(pl.extra)} per 100 credits</span>`+[100,500,1000].map(n=>`<button class="btn sm" data-extra="${n}">+${n.toLocaleString('en-IN')} credits · ${inr(pl.extra*n/100)}</button>`).join('')}
+$('plansGrid').onclick=e=>{const b=e.target.closest('[data-plan]');if(!b)return;const p=PLANS.find(x=>x.id===b.dataset.plan);store.set(ukey('aid.plan'),p.id);store.set(ukey('aid.planAt'),Date.now());store.set(ukey('aid.renew'),true);setCredits(credits()+p.cr,'plan',`${p.n} plan · ${p.cr.toLocaleString('en-IN')} credits / month`,{amt:p.inr});renderPlans();updateCost();$('upMsg').textContent=`Demo: you're on ${p.n} now and ${p.cr.toLocaleString('en-IN')} credits were added. No money charged; Razorpay / UPI checkout comes in the full version.`};
+$('extra').onclick=e=>{const b=e.target.closest('[data-extra]');if(!b)return;const n=+b.dataset.extra;setCredits(credits()+n,'topup',`Extra credits · ${n.toLocaleString('en-IN')}`,{amt:plan().extra*n/100});$('upMsg').textContent=`Demo top-up: ${n.toLocaleString('en-IN')} credits added, no money charged.`};
+function renderRates(){const RROWS=[['Silence Cutter','Runs in your browser',0],['Smart Reframe → 9:16','AI keeps people in frame',CR.crop],['Smart Reframe → 16:9 · Blur','Blurred sides, no AI scene',CR.crop],['AI Director','AI plan, cuts and hook text',CR.director],['Smart Reframe → 16:9 · AI scene','fal LTX 2.3 Outpaint · keeps your quality',CR.ltx720]];
+$('rateTbl').innerHTML='<thead><tr><th>Tool</th><th>Per second</th><th>10 s</th><th>30 s</th><th>1 min</th><th>2 min</th></tr></thead><tbody>'+RROWS.map(r=>`<tr><td><b>${r[0]}</b><br><small style="color:var(--mute)">${r[1]}</small></td><td>${r[2]?r[2]+(r[2]>1?' credits':' credit'):'Free'}</td>${[10,30,60,120].map(s=>`<td>${r[2]?(r[2]*s).toLocaleString('en-IN'):'0'}</td>`).join('')}</tr>`).join('')+'</tbody>'}
+const projects=()=>store.get(ukey('aid.projects'),[]);
+function meter(){const c=credits();$('planName').textContent=plan().n+' plan';$('credBal').textContent=c.toLocaleString('en-IN');$('meterBar').style.width=Math.min(100,c/300*100)+'%';$('meterTxt').textContent=`≈ ${Math.floor(c/CR.ltx720)} s of AI Scene Recreate`;if($('dLeft'))$('dLeft').textContent=c.toLocaleString('en-IN');return c}
+function pjCard(p,sample){const t=TOOLS[p.tool]||TOOLS.director;return`<div class="pj"><div class="thumb" style="--pjg:linear-gradient(120deg,${t.c},#1b1b21)">${esc(p.aspect)}</div><b>${esc(p.name)}</b><small>${t.name} · ${fmt(p.out)} · ${sample?'sample':new Date(p.date).toLocaleDateString()}</small></div>`}
+function renderHome(){const ps=projects().slice(-3).reverse();
+ $('recentNote').textContent=ps.length?'':'examples until your first export';
+ $('recent').innerHTML=ps.length?ps.map(p=>pjCard(p)).join(''):[{name:'Podcast ep 12 · reel',tool:'reframe',aspect:'9:16',out:42},{name:'Kitchen vlog · YouTube',tool:'reframe',aspect:'16:9',out:95},{name:'Tech review · 30 s',tool:'director',aspect:'9:16',out:30}].map(p=>pjCard(p,1)).join('')}
+function renderDash(){const ps=projects(),used=meter();
+ $('dProj').textContent=ps.length;$('dMin').textContent=(ps.reduce((a,p)=>a+p.orig,0)/60).toFixed(1);$('dCut').textContent=Math.round(ps.reduce((a,p)=>a+Math.max(0,p.orig-p.out),0));
+ $('dTable').innerHTML=ps.length?`<table><thead><tr><th>Project</th><th>Studio</th><th>Format</th><th>Length</th></tr></thead><tbody>${ps.slice().reverse().map(p=>{const t=TOOLS[p.tool];return`<tr><td>${esc(p.name)}</td><td style="--c:${t.c}"><span class="dot"></span>${t.name}</td><td>${esc(p.aspect)}</td><td>${fmt(p.out)}</td></tr>`}).join('')}</tbody></table>`:'<p class="status">No exports yet. Open a studio, load a demo clip and press Export, it will show up here.</p><a class="btn primary" href="#director" style="color:#fff">Open AI Director</a>';
+ const by=k=>ps.filter(p=>p.tool===k||(k==='reframe'&&p.tool==='recreate')).length,mx=Math.max(1,...['director','reframe','silence'].map(by));
+ $('dBars').innerHTML=['director','reframe','silence'].map(k=>`<div class="bar" style="--c:${TOOLS[k].c}"><span>${TOOLS[k].name}</span><div><span style="width:${by(k)/mx*100}%"></span></div><b>${by(k)}</b></div>`).join('')}
+
+/* ---------- pills ---------- */
+function setPill(id,val){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===val?'true':'false'))}
+const pill=id=>($(id).querySelector('[aria-pressed=true]')||{}).dataset?.v;
+document.querySelectorAll('.pills').forEach(p=>p.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;setPill(p.id,b.dataset.v);onSetting(p.id)}));
+
+/* ---------- router ---------- */
+let tool='';
+/* ---------- auth (prototype) ---------- */
+const user=()=>store.get('aid.user',null);
+let aMode='in';
+function setMode(m){aMode=m;$('aTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m?'true':'false'));$('aNameF').hidden=m!=='up';$('aTitle').textContent=m==='up'?'Create your account':'Welcome back';$('aSubmit').textContent=m==='up'?'Create account':'Sign in';$('aPass').autocomplete=m==='up'?'new-password':'current-password';$('aErr').textContent=''}
+$('aTabs').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+async function hashPw(s){try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('framely:'+s));return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return btoa(unescape(encodeURIComponent(s)))}}
+const okMail=m=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);
+function signIn(u){if((admCfg().suspended||[]).includes(u.email)){$('aErr').textContent='This account is paused. Please contact Framely support.';$('gModal').hidden=true;return}store.set('aid.user',u);initAccount(u.email);if(!prefs.name){prefs.name=u.name;store.set('aid.prefs',prefs)}loadPrefs();location.hash='#home';route()}
+$('aForm').onsubmit=async e=>{e.preventDefault();const mail=$('aMail').value.trim().toLowerCase(),pw=$('aPass').value,err=$('aErr');
+ if(!okMail(mail)){err.textContent='Enter a valid email address.';return}if(pw.length<6){err.textContent='Password must be at least 6 characters.';return}
+ const acc=store.get('aid.accounts',{}),hp=await hashPw(pw);
+ if(aMode==='up'&&!admCfg().sw.signup){err.textContent='New sign-ups are paused right now.';return}
+ if(aMode==='up'){const name=$('aName').value.trim()||mail.split('@')[0];if(acc[mail]){err.textContent='An account with this email already exists. Sign in instead.';return}
+  acc[mail]={name,hp,provider:'Email'};store.set('aid.accounts',acc);signIn({name,email:mail,provider:'Email'})}
+ else{const a=acc[mail];if(!a){err.textContent='No account with this email. Create one first.';return}if(a.hp!==hp){err.textContent='Wrong password. Try again.';return}signIn({name:a.name,email:mail,provider:a.provider})}};
+$('gBtn').onclick=()=>{$('gModal').hidden=false;$('gErr').textContent='';$('gMail').focus()};
+$('gCancel').onclick=()=>{$('gModal').hidden=true};
+$('gGo').onclick=()=>{const mail=$('gMail').value.trim().toLowerCase();if(!okMail(mail)){$('gErr').textContent='Enter your Gmail address.';return}
+ const acc=store.get('aid.accounts',{}),name=(acc[mail]&&acc[mail].name)||mail.split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());acc[mail]=Object.assign({hp:''},acc[mail],{name,provider:acc[mail]?acc[mail].provider:'Google'});store.set('aid.accounts',acc);
+ $('gModal').hidden=true;signIn({name,email:mail,provider:'Google'})};
+function logout(e){if(e)e.preventDefault();stop();store.set('aid.user',null);location.hash='#login';route()}
+$('logout').onclick=logout;$('logout2').onclick=logout;
+function showUser(){const u=user();if(!u)return;$('uName').textContent=u.name;$('uMail').textContent=u.email;$('uAv').innerHTML=avatarHTML(u);$('pMail').value=u.email;$('pProv').value=u.provider}
+
+/* ---------- owner admin (prototype) ---------- */
+const FAL={s720:0.053,s1080:0.053,usdInr:95.1,perCredit:0.053/15};
+const DEFP=JSON.parse(JSON.stringify(PLANS.map(p=>({id:p.id,inr:p.inr,cr:p.cr,ai:p.ai,extra:p.extra})))),DEFR=Object.assign({},CR);
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function admCfg(){let c=store.get('aid.admin',null);
+ if(!c){const now=Date.now(),use={};let seed=7;for(let i=11;i>=1;i--){seed=(seed*9301+49297)%233280;use[dkey(now-i*864e5)]=+(8+seed/233280*10).toFixed(2)}
+  c={owner:null,alert:{min:50,days:5,email:'',push:false,mail:true},fal:{deposits:[{t:now-12*864e5,usd:300}],usage:use},over:null,sw:{signup:true,google:true,wm:true,maint:false},log:[],last:'ok'};store.set('aid.admin',c)}
+ return c}
+const saveAdm=c=>store.set('aid.admin',c);
+function falStats(){const c=admCfg(),f=c.fal,dep=f.deposits.reduce((a,d)=>a+d.usd,0),used=Object.values(f.usage).reduce((a,v)=>a+v,0),rem=dep-used;
+ const now=Date.now();let w=0;for(let i=0;i<7;i++)w+=f.usage[dkey(now-i*864e5)]||0;const burn=Math.max(.01,w/7),days=rem/burn;
+ const A=c.alert;let s='ok';if(rem<=A.min||days<=2)s='crit';else if(days<=A.days||rem<=A.min*1.5)s='low';
+ return{dep,used,rem,burn,days,s,A}}
+const usd=n=>'$'+(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function addFalUsage(v){const c=admCfg(),k=dkey(Date.now());c.fal.usage[k]=+((c.fal.usage[k]||0)+v).toFixed(4);saveAdm(c);checkAlert()}
+function falMsg(st){return st.s==='crit'?`Critical: only ${usd(st.rem)} left, about ${Math.max(0,st.days).toFixed(1)} days at today's pace. Top up fal now or AI exports will stop.`:st.s==='low'?`Low: ${usd(st.rem)} left, about ${st.days.toFixed(1)} days at today's pace. Plan a top-up soon.`:`Healthy: ${usd(st.rem)} left, about ${st.days.toFixed(0)} days at today's pace.`}
+function notify(title,body){if(!('Notification' in window)||Notification.permission!=='granted')return false;try{new Notification(title,{body,tag:'framely-fal'});return true}catch(e){return false}}
+function addLog(c,s,msg){c.log.unshift({t:Date.now(),s,msg});c.log=c.log.slice(0,40)}
+function sendAlert(st,test){const c=admCfg(),A=c.alert,t=(test?'Test · ':'')+'Framely: fal balance '+(st.s==='ok'?'OK':st.s==='low'?'LOW':'CRITICAL');
+ const via=[];if(A.push&&notify(t,falMsg(st)))via.push('phone notification');if(A.mail&&A.email)via.push('email to '+A.email+' (sent by the server in the full version)');
+ addLog(c,test?'test':st.s,`${t}. ${falMsg(st)}${via.length?' Sent by: '+via.join(', ')+'.':' No alert channel is on yet.'}`);saveAdm(c);if(location.hash==='#'+ADMIN_HASH&&admIn())renderAdmin()}
+function checkAlert(){const c=admCfg(),st=falStats();if(st.s!==c.last){if(st.s!=='ok')sendAlert(st);const c2=admCfg();c2.last=st.s;saveAdm(c2)}admDot()}
+setInterval(checkAlert,60000);
+/* ---------- Framely HQ (owner console) ---------- */
+const ADMIN_HASH='fhq-2611';
+const TOOLKEYS=['director','reframe','silence','captions','shorts','voice','brand'];
+const DEFST={director:'live',reframe:'live',silence:'live',captions:'soon',shorts:'soon',voice:'soon',brand:'soon'};
+const STN={live:'Live',beta:'Beta',paused:'Paused',soon:'Coming soon',hidden:'Hidden'};
+const ENG={director:'Claude (plan + hook)',reframe:'In-browser crop · fal LTX 2.3 Outpaint',silence:'In-browser audio (free)',captions:'Whisper (fal)',shorts:'Whisper + Claude + Reframe',voice:'ElevenLabs via fal',brand:'In-browser'};
+const toolSt=k=>(admCfg().tools||{})[k]||DEFST[k];
+function renderToolsUI(){
+ $('tools').innerHTML=TOOLKEYS.filter(k=>toolSt(k)!=='hidden').map(k=>{const t=TOOLS[k],st=toolSt(k),open=t.live;const tag=st==='beta'?'<span class="tag live">Beta</span>':st==='paused'?'<span class="tag soon">Paused</span>':open?'<span class="tag live">Live</span>':'<span class="tag soon">Soon</span>';
+  return open?`<a class="tool" href="#${k}" style="--c:${t.c}"><div class="art"><img src="img/${k}.jpg" alt="" loading="lazy"></div><h3>${t.name}${tag}</h3><p>${t.card}</p><span class="go">Open studio →</span></a>`:`<div class="tool soon" style="--c:${t.c}"><div class="art"><img src="img/${k}.jpg" alt="" loading="lazy"></div><h3>${t.name}${tag}</h3><p>${t.card}</p><span class="go">${st==='paused'?'Back soon':'Coming soon'}</span></div>`}).join('');
+ $('studioSub').innerHTML=TOOLKEYS.filter(k=>toolSt(k)!=='hidden').map(k=>{const t=TOOLS[k],st=toolSt(k);return t.live?`<a class="nav" href="#${k}" data-nav="${k}" style="--navc:${t.c}"><i></i>${t.name}${st==='beta'?'<b class="beta">Beta</b>':''}</a>`:`<span class="nav soon" style="--navc:${t.c}"><i></i>${t.name}<b>${st==='paused'?'Paused':'Soon'}</b></span>`}).join('');
+ $('studioN').textContent=TOOLKEYS.filter(k=>TOOLS[k].live).length+' live';
+ const hs=document.querySelector('.hero .kicker,.hero small');}
+function applyCfg(){const c=admCfg();
+ if(c.over){c.over.plans.forEach(o=>{const p=PLANS.find(x=>x.id===o.id);if(p)Object.assign(p,o)});if(c.over.v===2)Object.assign(CR,c.over.rates)}
+ PLANS.forEach(p=>{p.feat[0]=`${p.cr.toLocaleString('en-IN')} credits every month (≈ ${Math.floor(p.cr/CR.ltx720)} s of AI Scene Recreate)`;p.feat=p.feat.map(f=>/^AI clips up to/.test(f)?`AI clips up to ${p.ai%60?p.ai+' s':p.ai/60+' min'}`:f)});
+ const wm=c.sw.wm?1:0;FREE.wm=wm;const B=PLANS.find(p=>p.id==='basic');B.wm=wm;B.feat=B.feat.map(f=>/watermark/i.test(f)?(wm?'Small Framely watermark':'No watermark'):f);
+ TOOLKEYS.forEach(k=>{const st=toolSt(k),wasLive=['director','reframe','silence'].includes(k);TOOLS[k].live=(st==='live'||st==='beta')&&wasLive?1:0});
+ $('gBtn').hidden=!c.sw.google;document.querySelector('.orline').hidden=!c.sw.google;$('aTabs').querySelector('[data-m=up]').hidden=!c.sw.signup;if(!c.sw.signup&&aMode==='up')setMode('in');
+ $('maint').hidden=!c.sw.maint;renderToolsUI()}
+function admDot(){const d=$('hqFalDot');if(d)d.className='hqdot '+falStats().s}
+/* data across all customers in this browser */
+function allUsers(){const acc=store.get('aid.accounts',{}),sus=admCfg().suspended||[];return Object.keys(acc).map(m=>{const L=ledger(m);return{email:m,name:acc[m].name,provider:acc[m].provider,demo:!!acc[m].demo,plan:plan(m),credits:credits(m),L,used:-L.filter(l=>l.cr<0).reduce((a,l)=>a+l.cr,0),paid:L.filter(l=>l.amt).reduce((a,l)=>a+l.amt,0),joined:L.length?L[0].t:0,sus:sus.includes(m),renew:store.get(ukey('aid.renew',m),true)}})}
+const jobCost=l=>l.model==='ltx'?(-l.cr)/CR.ltx720*FAL.s720:0;
+function allJobs(){return allUsers().flatMap(u=>u.L.filter(l=>l.type==='use').map(l=>Object.assign({user:u.name,email:u.email},l))).sort((a,b)=>b.t-a.t)}
+function allPays(){return allUsers().flatMap(u=>u.L.filter(l=>l.amt).map(l=>Object.assign({user:u.name,email:u.email},l))).sort((a,b)=>b.t-a.t)}
+const r0=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+let hqSec='overview';
+const HQT={overview:['Overview','How Framely is doing today'],tools:['Tools','Turn studios on or off for everyone'],users:['Customers','Everyone who signed up'],plans:['Plans & pricing','Prices, credits and limits'],jobs:['AI jobs','Every export that spent credits'],revenue:['Revenue','Money in, GST and payments'],fal:['fal balance','The money that runs the AI'],settings:['Settings','App switches and owner login'],activity:['Activity log','Alerts and changes']};
+function hqGo(s){hqSec=s;$('hqNav').querySelectorAll('button').forEach(b=>b.dataset.s===s?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('[data-hq]').forEach(x=>x.hidden=x.dataset.hq!==s);$('hqTitle').textContent=HQT[s][0];$('hqSub').textContent=HQT[s][1];renderAdmin();window.scrollTo(0,0)}
+$('hqNav').onclick=e=>{const b=e.target.closest('button');if(b)hqGo(b.dataset.s)};
+document.querySelector('[data-view=admin]').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)hqGo(g.dataset.go)});
+function kpiHTML(K){return K.map(k=>`<div class="kpi${k[3]?' '+k[3]:''}"><small>${k[0]}</small><b>${k[1]}</b><span>${k[2]||''}</span></div>`).join('')}
+function renderAdmin(){const c=admCfg(),st=falStats(),U=allUsers(),J=allJobs(),P=allPays();admDot();
+ const ban=$('hqBanner');ban.hidden=st.s==='ok';ban.className='hqbanner '+st.s;ban.innerHTML=st.s==='ok'?'':`⚠ ${esc(falMsg(st))} <button class="hqlink" data-go="fal">Open fal balance</button>`;
+ $('hqTopR').innerHTML=`<span class="pill ${st.s}">fal ${usd(st.rem)}</span><span class="pill">${U.length} customers</span>`;
+ const now=new Date(),mStart=new Date(now.getFullYear(),now.getMonth(),1).getTime();
+ if(hqSec==='overview'){const paying=U.filter(u=>u.plan.id!=='free'),mrr=paying.filter(u=>u.renew).reduce((a,u)=>a+u.plan.inr,0),revM=P.filter(p=>p.t>=mStart).reduce((a,p)=>a+p.amt,0),costM=J.filter(j=>j.t>=mStart).reduce((a,j)=>a+jobCost(j),0)*FAL.usdInr,net=revM/1.18;
+  $('ovKpi').innerHTML=kpiHTML([['Customers',U.length,U.filter(u=>u.joined>=Date.now()-7*864e5).length+' new this week'],['Paying',paying.length,U.length?Math.round(paying.length/U.length*100)+'% of customers':''],['MRR',r0(mrr),'monthly plans renewing'],['Revenue this month',r0(revM),'incl. GST'],['AI cost this month',r0(costM),'fal, at ₹'+FAL.usdInr+'/$'],['Gross margin',net?Math.round((net-costM)/net*100)+'%':'–','after GST, before fees',net&&(net-costM)/net<.4?'warn':'']]);
+  const days=[...Array(14)].map((_,i)=>{const t=Date.now()-(13-i)*864e5,k=dkey(t);return{t,r:P.filter(p=>dkey(p.t)===k).reduce((a,p)=>a+p.amt,0),c:J.filter(j=>dkey(j.t)===k).reduce((a,j)=>a+jobCost(j),0)*FAL.usdInr}}),mx=Math.max(1,...days.flatMap(d=>[d.r,d.c]));
+  $('ovChart').innerHTML=days.map(d=>`<div title="${dmy(d.t)} · revenue ${r0(d.r)} · cost ${r0(d.c)}"><i class="a" style="height:${d.r/mx*100}%"></i><i class="b" style="height:${d.c/mx*100}%"></i><span>${new Date(d.t).getDate()}</span></div>`).join('');
+  const tu={};J.forEach(j=>{const k=j.tool||'Other';tu[k]=(tu[k]||0)-j.cr});const tk=Object.keys(tu).sort((a,b)=>tu[b]-tu[a]),tm=Math.max(1,...tk.map(k=>tu[k]));
+  $('ovTools').innerHTML=tk.length?tk.map(k=>`<div class="hbar"><span>${esc(k)}</span><div><i style="width:${tu[k]/tm*100}%"></i></div><b>${tu[k].toLocaleString('en-IN')}</b></div>`).join(''):'<p class="hqmute">No jobs yet. Add sample customers in Settings to preview.</p>';
+  $('ovJobs').innerHTML=jobRows(J.slice(0,6))}
+ if(hqSec==='tools'){const cnt={};J.forEach(j=>{cnt[j.tool]=(cnt[j.tool]||{n:0,cr:0});cnt[j.tool].n++;cnt[j.tool].cr-=j.cr});
+  const rate=k=>k==='director'?`<input type="number" min="0" data-r="director" value="${CR.director}"> /s`:k==='reframe'?`<input type="number" min="0" data-r="crop" value="${CR.crop}"> crop · <input type="number" min="0" data-r="ltx720" value="${CR.ltx720}"> AI /s`:k==='silence'?'Free':'<span class="hqmute">set at launch</span>';
+  $('tlTbl').innerHTML='<thead><tr><th>Tool</th><th>Status</th><th>Credits</th><th>Engine</th><th>Jobs</th><th>Credits earned</th></tr></thead><tbody>'+TOOLKEYS.map(k=>{const t=TOOLS[k],n=cnt[t.name]||{n:0,cr:0},built=['director','reframe','silence'].includes(k);
+   return`<tr><td><span class="tdot" style="background:${t.c}"></span><b>${t.name}</b>${built?'':'<br><small class="hqmute">not built yet</small>'}</td><td><select data-t="${k}">${Object.keys(STN).filter(s=>built||['soon','hidden'].includes(s)).map(s=>`<option value="${s}" ${toolSt(k)===s?'selected':''}>${STN[s]}</option>`).join('')}</select></td><td class="rate">${rate(k)}</td><td><small>${ENG[k]}</small></td><td>${n.n}</td><td>${n.cr.toLocaleString('en-IN')}</td></tr>`}).join('')+'</tbody>'}
+ if(hqSec==='users'){const q=($('usQ').value||'').toLowerCase(),L=U.filter(u=>!q||u.name.toLowerCase().includes(q)||u.email.includes(q));
+  $('usTbl').innerHTML=L.length?'<thead><tr><th>Customer</th><th>Plan</th><th>Credits left</th><th>Used</th><th>Paid</th><th>Joined</th><th>Actions</th></tr></thead><tbody>'+L.map(u=>`<tr class="${u.sus?'sus':''}"><td><b>${esc(u.name)}</b>${u.demo?' <span class="pill">sample</span>':''}${u.sus?' <span class="pill crit">paused</span>':''}<br><small class="hqmute">${esc(u.email)} · ${esc(u.provider)}</small></td><td><select data-up="${esc(u.email)}">${['free','basic','pro','ultra'].map(p=>`<option value="${p}" ${u.plan.id===p?'selected':''}>${p[0].toUpperCase()+p.slice(1)}</option>`).join('')}</select></td><td>${u.credits.toLocaleString('en-IN')}</td><td>${u.used.toLocaleString('en-IN')}</td><td>${r0(u.paid)}</td><td>${u.joined?dmy(u.joined):'–'}</td><td class="acts"><button class="hqbtn sm" data-gift="${esc(u.email)}">+100 credits</button><button class="hqbtn sm" data-sus="${esc(u.email)}">${u.sus?'Unpause':'Pause'}</button></td></tr>`).join('')+'</tbody>':'<tbody><tr><td>No customers found.</td></tr></tbody>'}
+ if(hqSec==='plans'){$('plTbl').innerHTML='<thead><tr><th>Plan</th><th>Price ₹/month</th><th>Credits/month</th><th>AI clip max (s)</th><th>Extra ₹ per 100</th><th>Subscribers</th></tr></thead><tbody>'+PLANS.map(p=>`<tr data-id="${p.id}"><td><b>${p.n}</b></td>${['inr','cr','ai','extra'].map(k=>`<td><input type="number" min="0" data-k="${k}" value="${p[k]}"></td>`).join('')}<td>${U.filter(u=>u.plan.id===p.id).length}</td></tr>`).join('')+'</tbody>';
+  $('plFree').value=c.freeCr??30;
+  const per=CR.ltx720,costS=FAL.s720*FAL.usdInr*1.035;$('plMargin').innerHTML=PLANS.map(p=>{const netCr=p.inr/1.18*(1-.0236)/p.cr,earn=netCr*per;return`<div class="hbar"><span>${p.n}</span><div><i style="width:${Math.min(100,earn/(costS*3)*100)}%"></i></div><b>${(earn/costS).toFixed(1)}×</b></div>`}).join('')+`<p class="hqmute small">AI scene: ${per} credits/s earn this much per ₹ of fal cost (≈ ₹${costS.toFixed(2)}/s). Keep it at 2× or more.</p>`}
+ if(hqSec==='jobs')$('jbTbl').innerHTML=jobRows(J);
+ if(hqSec==='revenue'){const tot=P.reduce((a,p)=>a+p.amt,0),gst=tot-tot/1.18,fees=tot*.0236;$('rvKpi').innerHTML=kpiHTML([['Total collected',r0(tot),P.length+' payments'],['GST (18%)',r0(gst),'to pay the government'],['Payment fees (≈2.36%)',r0(fees),'Razorpay'],['Net to you',r0(tot-gst-fees),'before fal cost']]);
+  $('rvTbl').innerHTML=P.length?'<thead><tr><th>Date</th><th>Customer</th><th>For</th><th>Amount</th></tr></thead><tbody>'+P.map(p=>`<tr><td>${dmy(p.t)}</td><td>${esc(p.user)}<br><small class="hqmute">${esc(p.email)}</small></td><td>${esc(p.note)}</td><td><b>${r0(p.amt)}</b></td></tr>`).join('')+'</tbody>':'<tbody><tr><td>No payments yet.</td></tr></tbody>'}
+ if(hqSec==='fal'){$('falHero').dataset.s=st.s;$('fhRem').textContent=usd(st.rem)+'  ·  ≈ ₹'+Math.round(st.rem*FAL.usdInr).toLocaleString('en-IN');$('fhMsg').textContent=falMsg(st);$('fhBar').style.width=Math.max(0,Math.min(100,st.rem/st.dep*100))+'%';$('fhMin').style.left=Math.min(100,st.A.min/st.dep*100)+'%';
+  const pend=U.reduce((a,u)=>a+u.credits,0);$('falKpi').innerHTML=kpiHTML([['Deposited',usd(st.dep),'all top-ups'],['Used',usd(st.used),Math.round(st.used/st.dep*100)+'%'],['Burn per day',usd(st.burn),'7-day average'],['Days left',Math.max(0,st.days).toFixed(1),'at this pace',st.s!=='ok'?'warn':''],['Customer credits pending',pend.toLocaleString('en-IN'),'needs ≈ '+usd(pend*FAL.perCredit)+' of fal']]);
+  const d14=[...Array(14)].map((_,i)=>{const t=Date.now()-(13-i)*864e5;return{t,v:c.fal.usage[dkey(t)]||0}}),m14=Math.max(1,...d14.map(d=>d.v));
+  $('falChart').innerHTML=d14.map((d,i)=>`<div class="${i===13?'today':''}" title="${dmy(d.t)} · ${usd(d.v)}"><span>${d.v?Math.round(d.v):''}</span><i style="height:${d.v/m14*100}%"></i><span>${new Date(d.t).getDate()}</span></div>`).join('');
+  $('falLog').innerHTML='<thead><tr><th>Date</th><th>Amount</th><th>≈ ₹</th></tr></thead><tbody>'+c.fal.deposits.slice().reverse().map(d=>`<tr><td>${dmy(d.t)}</td><td>${usd(d.usd)}</td><td>₹${Math.round(d.usd*FAL.usdInr).toLocaleString('en-IN')}</td></tr>`).join('')+'</tbody>';
+  const A=c.alert;$('alMin').value=A.min;$('alDays').value=A.days;$('alMail').value=A.email||(c.owner?c.owner.email:'');$('alPush').checked=A.push;$('alEm').checked=A.mail;
+  $('alPushNote').textContent=!('Notification' in window)?'This browser cannot show notifications. On your phone, add the console to your home screen first.':Notification.permission==='denied'?'Notifications are blocked for this site in the browser settings.':'For phone alerts: open the console on your phone, add it to the home screen, then turn this on.';
+  $('alLog').innerHTML=logHTML(c.log.filter(l=>l.s!=='chg'))}
+ if(hqSec==='settings'){$('swSign').checked=c.sw.signup;$('swGoogle').checked=c.sw.google;$('swWm').checked=c.sw.wm;$('swMaint').checked=c.sw.maint;$('ownInfo').textContent='Signed in as '+(c.owner?c.owner.email:'');}
+ if(hqSec==='activity')$('actLog').innerHTML=logHTML(c.log)}
+function logHTML(L){return L.length?L.map(l=>`<li class="${l.s}"><small>${new Date(l.t).toLocaleString('en-IN')}</small>${esc(l.msg)}</li>`).join(''):'<li><small>Nothing yet</small>Alerts and changes show here.</li>'}
+function jobRows(J){return J.length?'<thead><tr><th>Time</th><th>Customer</th><th>Job</th><th>Credits</th><th>fal cost</th><th>Margin</th></tr></thead><tbody>'+J.map(j=>{const cost=jobCost(j)*FAL.usdInr,rev=-j.cr*.83;return`<tr><td>${new Date(j.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</td><td>${esc(j.user)}</td><td>${esc(j.note||'')}</td><td>${(-j.cr).toLocaleString('en-IN')}</td><td>${cost?r0(cost):'₹0'}</td><td class="${rev-cost<0?'neg':'pos'}">${r0(rev-cost)}</td></tr>`}).join('')+'</tbody>':'<tbody><tr><td>No AI jobs yet.</td></tr></tbody>'}
+const admIn=()=>sessionStorage.getItem('aid.adminIn')==='1';
+function showAdmin(){const c=admCfg(),inn=admIn()&&c.owner;$('admLogin').hidden=!!inn;$('admBody').hidden=!inn;
+ if(!inn){$('admLTitle').textContent=c.owner?'Owner sign in':'Create the owner login';$('admLHint').textContent=c.owner?'Private page. Only the owner login opens it.':'First time on this browser: choose your owner email and an admin password.';$('admGo').textContent=c.owner?'Open console':'Create owner login'}
+ else hqGo(hqSec)}
+$('admGo').onclick=async()=>{const c=admCfg(),m=$('admMail').value.trim().toLowerCase(),pw=$('admPass').value,err=$('admErr');err.textContent='';
+ if(!okMail(m)){err.textContent='Enter a valid email.';return}if(pw.length<8){err.textContent='Admin password must be at least 8 characters.';return}
+ const hp=await hashPw('admin:'+pw);
+ if(!c.owner){c.owner={email:m,hp};c.alert.email=c.alert.email||m;addLog(c,'chg','Owner login created.');saveAdm(c)}else if(c.owner.email!==m||c.owner.hp!==hp){err.textContent='This is not the owner login.';return}
+ sessionStorage.setItem('aid.adminIn','1');$('admPass').value='';showAdmin();checkAlert()};
+$('admPass').onkeydown=e=>{if(e.key==='Enter')$('admGo').click()};
+$('admOut').onclick=()=>{sessionStorage.removeItem('aid.adminIn');showAdmin()};
+$('tuAdd').onclick=()=>{const v=+$('tuAmt').value;if(!(v>0))return;const c=admCfg();c.fal.deposits.push({t:Date.now(),usd:v});addLog(c,'chg',`Top-up logged: ${usd(v)} added to fal.`);saveAdm(c);checkAlert();renderAdmin()};
+$('alPush').onchange=async e=>{if(e.target.checked&&'Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(x){}}};
+$('alSave').onclick=()=>{const c=admCfg();c.alert={min:Math.max(1,+$('alMin').value||50),days:Math.max(1,+$('alDays').value||5),email:$('alMail').value.trim(),push:$('alPush').checked,mail:$('alEm').checked};saveAdm(c);checkAlert();renderAdmin();$('alSaved').hidden=false;setTimeout(()=>$('alSaved').hidden=true,1800)};
+$('fhTest').onclick=()=>sendAlert(falStats(),true);
+const flash=id=>{$(id).hidden=false;setTimeout(()=>$(id).hidden=true,2000)};
+$('tlSave').onclick=()=>{const c=admCfg();c.tools=Object.assign({},c.tools);document.querySelectorAll('#tlTbl select[data-t]').forEach(s=>c.tools[s.dataset.t]=s.value);
+ const r=Object.assign({},CR);document.querySelectorAll('#tlTbl input[data-r]').forEach(i=>r[i.dataset.r]=Math.max(0,+i.value||0));r.ltx1080=r.ltx720;c.over=Object.assign({plans:DEFP},c.over||{},{rates:r,v:2});addLog(c,'chg','Tools updated: '+TOOLKEYS.map(k=>TOOLS[k].name+' '+STN[c.tools[k]||DEFST[k]]).join(', '));saveAdm(c);applyCfg();renderAdmin();flash('tlOk')};
+$('usQ').oninput=()=>renderAdmin();
+$('usTbl').addEventListener('change',e=>{const s=e.target.closest('[data-up]');if(!s)return;const m=s.dataset.up,p=s.value;store.set(ukey('aid.plan',m),p);store.set(ukey('aid.planAt',m),Date.now());const c=admCfg();addLog(c,'chg',`${m} moved to ${p} plan by owner.`);saveAdm(c);renderAdmin()});
+$('usTbl').addEventListener('click',e=>{const g=e.target.closest('[data-gift]'),s=e.target.closest('[data-sus]'),c=admCfg();
+ if(g){const m=g.dataset.gift,L=ledger(m),v=credits(m)+100;store.set(ukey('aid.credits',m),v);L.push({t:Date.now(),type:'bonus',cr:100,note:'Gift from Framely',bal:v});store.set(ukey('aid.ledger',m),L);addLog(c,'chg',`Gave 100 credits to ${m}.`)}
+ else if(s){const m=s.dataset.sus;c.suspended=c.suspended||[];const i=c.suspended.indexOf(m);if(i>=0)c.suspended.splice(i,1);else c.suspended.push(m);addLog(c,'chg',`${m} ${i>=0?'unpaused':'paused'}.`)}else return;saveAdm(c);renderAdmin()});
+$('plSave').onclick=()=>{const c=admCfg();c.over=Object.assign({},c.over||{},{plans:[...$('plTbl').querySelectorAll('tr[data-id]')].map(tr=>{const o={id:tr.dataset.id};tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=Math.max(0,Math.round(+i.value||0)));o.ai=Math.max(10,o.ai);return o}),rates:Object.assign({},CR),v:2});c.freeCr=Math.max(0,Math.round(+$('plFree').value||0));addLog(c,'chg','Plans and prices updated.');saveAdm(c);applyCfg();renderAdmin();flash('plOk')};
+$('plReset').onclick=()=>{const c=admCfg();c.over={plans:DEFP,rates:DEFR,v:2};c.freeCr=30;addLog(c,'chg','Plans reset to defaults.');saveAdm(c);applyCfg();renderAdmin()};
+$('cfgSave').onclick=()=>{const c=admCfg();c.sw={signup:$('swSign').checked,google:$('swGoogle').checked,wm:$('swWm').checked,maint:$('swMaint').checked};addLog(c,'chg','App switches changed.');saveAdm(c);applyCfg();flash('cfgSaved')};
+$('ownSave').onclick=async()=>{const pw=$('ownPw').value;if(pw.length<8)return;const c=admCfg();c.owner.hp=await hashPw('admin:'+pw);addLog(c,'chg','Owner password changed.');saveAdm(c);$('ownPw').value='';flash('ownOk')};
+const DEMO=[['Arun Kumar','arun.k'],['Priya Raman','priya.r'],['Vignesh S','vignesh.s'],['Divya Menon','divya.m'],['Karthik R','karthik.r'],['Meena Lakshmi','meena.l'],['Sathish V','sathish.v'],['Anitha J','anitha.j'],['Rahul Nair','rahul.n'],['Lavanya P','lavanya.p'],['Suresh Babu','suresh.b'],['Keerthana M','keerthana.m']];
+$('dmAdd').onclick=()=>{const acc=store.get('aid.accounts',{});let seed=11;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+ DEMO.forEach(([n,u],i)=>{const m=u+'@example.com';if(acc[m])return;acc[m]={name:n,provider:rnd()>.5?'Google':'Email',hp:'',demo:true};const t0=Date.now()-(2+Math.floor(rnd()*12))*864e5,L=[{t:t0,type:'bonus',cr:30,note:'Welcome bonus · 30 free credits',bal:30}];let bal=30,pid='free';
+  if(rnd()>.3){const p=PLANS[Math.floor(rnd()*3)];pid=p.id;bal+=p.cr;L.push({t:t0+36e5,type:'plan',cr:p.cr,note:`${p.n} plan · ${p.cr.toLocaleString('en-IN')} credits / month`,bal,amt:p.inr})}
+  const jobs=1+Math.floor(rnd()*6);for(let j=0;j<jobs;j++){const ai=rnd()>.45,sec=6+Math.floor(rnd()*14),k=ai?'reframe':rnd()>.5?'director':'reframe',cr=ai?sec*CR.ltx720:sec*(k==='director'?CR.director:CR.crop);if(cr>bal)continue;bal-=cr;L.push({t:t0+(j+2)*(Date.now()-t0)/(jobs+3),type:'use',cr:-cr,note:`${TOOLS[k].name} · clip ${j+1} · ${fmt(sec)}${ai?' · AI scene':''}`,bal,tool:TOOLS[k].name,model:ai?'ltx':k==='director'?'claude':'crop'})}
+  store.set(ukey('aid.ledger',m),L);store.set(ukey('aid.credits',m),bal);store.set(ukey('aid.plan',m),pid);store.set(ukey('aid.planAt',m),t0)});
+ store.set('aid.accounts',acc);$('dmOk').textContent='Sample customers added ✓';flash('dmOk');renderAdmin()};
+$('dmDel').onclick=()=>{const acc=store.get('aid.accounts',{});Object.keys(acc).filter(m=>acc[m].demo).forEach(m=>{['aid.credits','aid.plan','aid.planAt','aid.ledger','aid.projects','aid.renew'].forEach(k=>localStorage.removeItem(ukey(k,m)));delete acc[m]});store.set('aid.accounts',acc);$('dmOk').textContent='Sample customers removed ✓';flash('dmOk');renderAdmin()};
+applyCfg();
+
+/* ---------- manage account (customer) ---------- */
+const TYPN={bonus:'Free bonus',plan:'Plan credits',topup:'Top-up',use:'Used',refund:'Refund'};
+let acPane='profile';
+const dmy=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const fmtAI=p=>p.ai%60?p.ai+' s':p.ai/60+' min';
+function planInfo(){const p=plan(),at=store.get(ukey('aid.planAt'),0),renew=store.get(ukey('aid.renew'),true);return{p,at,next:at+30*864e5,renew}}
+function avatarHTML(u){const img=store.get(ukey('aid.avatar'),null);return img?`<img src="${img}" alt="">`:esc((u&&u.name||'?').trim()[0].toUpperCase())}
+function acGo(p){acPane=p;$('acNav').querySelectorAll('button').forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('[data-pane]').forEach(s=>s.hidden=s.dataset.pane!==p);renderAcct()}
+$('acNav').onclick=e=>{const b=e.target.closest('button');if(b)acGo(b.dataset.p)};
+document.querySelector('[data-view=settings]').addEventListener('click',e=>{const g=e.target.closest('[data-goto]');if(g)acGo(g.dataset.goto)});
+function usedPerDay(L,n){const now=Date.now();return[...Array(n)].map((_,i)=>{const k=dkey(now-(n-1-i)*864e5);return{t:now-(n-1-i)*864e5,v:-L.filter(l=>l.cr<0&&dkey(l.t)===k).reduce((a,l)=>a+l.cr,0)}})}
+function sparkHTML(days,lbl){const mx=Math.max(1,...days.map(d=>d.v));return days.map((d,i)=>`<div class="${i===days.length-1?'today':''}" title="${dmy(d.t)} · ${d.v} credits"><span>${lbl&&d.v?d.v:''}</span><i style="height:${d.v/mx*100}%"></i><span>${lbl&&(i%5===0||i===days.length-1)?new Date(d.t).getDate():''}</span></div>`).join('')}
+function renderAcct(){const u=user();if(!u)return;const L=ledger(),c=credits(),{p,at,next,renew}=planInfo();
+ const added=L.filter(l=>l.cr>0).reduce((a,l)=>a+l.cr,0),used=-L.filter(l=>l.cr<0).reduce((a,l)=>a+l.cr,0);
+ const pool=p.cr||30;
+ if(acPane==='profile'){
+  $('pAv').innerHTML=avatarHTML(u);$('pAvDel').hidden=!store.get(ukey('aid.avatar'),null);$('pNameTxt').textContent=u.name;$('pMailTxt').textContent=u.email;
+  $('pcLeft').textContent=c.toLocaleString('en-IN')+' credits left';$('pcPct').textContent=`${Math.min(100,Math.round(c/pool*100))}% of your ${p.id==='free'?'free':p.n+' monthly'} credits (${pool.toLocaleString('en-IN')})`;$('pcBar').style.width=Math.min(100,c/pool*100)+'%';
+  $('pcSpark').innerHTML=sparkHTML(usedPerDay(L,30),false);$('pcSparkL').innerHTML=`<span>${dmy(Date.now()-29*864e5)}</span><span>Today</span>`;
+  const acc=store.get('aid.accounts',{})[u.email]||{},has=!!acc.hp;$('pwBtn').textContent=has?'Change':'Set';$('pwHint').textContent=has?'You sign in with your email and password.':'Signed in with Google. Set a password to also sign in with your email.';$('pwCurF').hidden=!has;
+  $('pAuto').checked=store.get(ukey('aid.autosave'),true);$('pShow').checked=store.get(ukey('aid.showcase'),false)}
+ if(acPane==='sessions'){const S2=sessions();$('sesList').innerHTML=S2.map(s=>`<div class="row"><div class="dev"><span class="devic">${s.mob?'📱':'💻'}</span><div><b>${esc(s.name)}${s.cur?' <span class="tag live">This device</span>':''}</b><small>${esc(s.place)} · ${s.cur?'Active now':'Last active '+ago(s.t)}</small></div></div>${s.cur?'':`<button class="btn sm" data-sout="${s.id}">Log out</button>`}</div>`).join('');$('sesAll').hidden=S2.length<2}
+ if(acPane==='subscription'){$('subCard').innerHTML=p.id==='free'?`<span class="tag">Free</span><h2 class="sec" style="margin:8px 0">No plan yet</h2><p class="status">You have the 30 free welcome credits. Pick a plan to get credits every month.</p><a class="btn primary" href="#plans" style="color:#fff">See plans</a>`
+   :`<div class="mphead"><div><span class="tag live">${renew?'Active':'Ends '+dmy(next)}</span><h2 class="sec" style="margin:8px 0 2px">${p.n} plan</h2><small class="status">${inr(p.inr)} / month · billed monthly · GST included</small></div><a class="btn" href="#plans">Change plan</a></div>
+   <div class="facts" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="fact"><small>Started on</small><b>${dmy(at)}</b></div><div class="fact"><small>${renew?'Renews on':'Ends on'}</small><b>${dmy(next)}</b></div><div class="fact"><small>Credits per month</small><b>${p.cr.toLocaleString('en-IN')}</b></div><div class="fact"><small>Credits left</small><b>${c.toLocaleString('en-IN')}</b></div></div>
+   <p class="note" style="margin-top:12px">Billing cycle: <b>Monthly</b>. Yearly billing (2 months free) is coming soon.</p>`;
+  $('subRenew').checked=renew;$('subRenew').disabled=p.id==='free';$('renHint').textContent=p.id==='free'?'Turns on when you pick a plan.':renew?`Next charge ${inr(p.inr)} on ${dmy(next)}, with ${p.cr.toLocaleString('en-IN')} fresh credits.`:`Auto-renew is off. Your plan stays active until ${dmy(next)}.`;
+  $('subFeat').innerHTML=(p.feat||['30 free credits to try every studio','Export in your video\'s own quality','AI clips up to 1 min','Small Framely watermark']).map(f=>`<li>${f}</li>`).join('')}
+ if(acPane==='usage'){const now=new Date(),mStart=new Date(now.getFullYear(),now.getMonth(),1).getTime(),usedM=-L.filter(l=>l.cr<0&&l.t>=mStart).reduce((a,l)=>a+l.cr,0),jobs=L.filter(l=>l.type==='use').length;
+  $('mpName').textContent=p.n+' plan';$('mpTag').textContent=p.id==='free'?'Free':'Active';
+  $('mpRenew').textContent=p.id==='free'?'You are on the free credits. Pick a plan to get monthly credits.':`${inr(p.inr)} / month · ${renew?'renews':'ends'} on ${dmy(next)} · AI clips up to ${fmtAI(p)}`;
+  $('mpBtn').textContent=p.id==='ultra'?'Buy extra credits':'Upgrade plan';
+  const K=[['Credits left',c.toLocaleString('en-IN'),'≈ '+Math.floor(c/CR.ltx720)+' s of AI scene'],['Used this month',usedM.toLocaleString('en-IN'),'since 1 '+now.toLocaleDateString('en-IN',{month:'short'})],['Total used',used.toLocaleString('en-IN'),jobs+' export'+(jobs===1?'':'s')],['Total added',added.toLocaleString('en-IN'),'plans, top-ups, bonus']];
+  $('mpKpi').innerHTML=K.map(k=>`<div class="fact"><small>${k[0]}</small><b>${k[1]}</b><small>${k[2]}</small></div>`).join('');
+  $('mpBar').style.width=(added?Math.min(100,c/added*100):0)+'%';$('mpBarTxt').textContent=added?`${Math.round(c/added*100)}% of your credits left`+(c<CR.ltx720*10?' · running low, top up on the Plans page':''):'';
+  $('mpSpark').innerHTML=sparkHTML(usedPerDay(L,30),true);
+  const tl={};L.filter(l=>l.type==='use').forEach(l=>{const k=l.tool||(l.note||'').split(' · ')[0];tl[k]=tl[k]||{cr:0,n:0};tl[k].cr-=l.cr;tl[k].n++});const ks=Object.keys(tl).sort((a,b)=>tl[b].cr-tl[a].cr),mx=Math.max(1,...ks.map(k=>tl[k].cr));
+  const col=n=>(Object.values(TOOLS).find(t=>t.name===n)||{c:'#ff8a1f'}).c;
+  $('mpTools').innerHTML=ks.length?ks.map(k=>`<div class="bar" style="--c:${col(k)}"><span>${esc(k)}</span><div><span style="width:${tl[k].cr/mx*100}%"></span></div><b>${tl[k].cr.toLocaleString('en-IN')}</b></div><small class="status" style="display:block;margin:-4px 0 10px">${tl[k].n} export${tl[k].n>1?'s':''}</small>`).join(''):'<p class="status">No exports yet. Your most used studios show here.</p>';
+  const lastUse=m=>{const x=L.filter(l=>l.type==='use'&&(l.model===m)).pop();return x?dmy(x.t):'Not used yet'};
+  const M=[['LTX 2.3 Quality (video outpaint)','AI Scene Recreate in Smart Reframe 16:9','ltx'],['Claude','AI Director plan, cuts and hook text','claude'],['People finder (runs in your browser)','Smart Reframe 9:16 crop','crop'],['Silence detector (runs in your browser)','Silence Cutter','sil']];
+  $('mpModels').innerHTML='<thead><tr><th>Model</th><th>Used for</th><th>Status</th><th>Last used</th></tr></thead><tbody>'+M.map(m=>`<tr><td><b>${m[0]}</b></td><td>${m[1]}</td><td><span class="tag live">Active</span></td><td>${lastUse(m[2])}</td></tr>`).join('')+'</tbody>';
+  const f=pill('mpFilter'),rows=L.slice().reverse().filter(l=>f==='all'||(f==='use'?l.cr<0:l.cr>0));
+  $('mpTot').innerHTML=f==='use'?`Total used: <b class="neg">−${used.toLocaleString('en-IN')}</b> credits`:f==='add'?`Total added: <b class="pos">+${added.toLocaleString('en-IN')}</b> credits`:`Added <b class="pos">+${added.toLocaleString('en-IN')}</b> · Used <b class="neg">−${used.toLocaleString('en-IN')}</b> · Left <b>${c.toLocaleString('en-IN')}</b>`;
+  $('mpHist').innerHTML=rows.length?'<thead><tr><th>Date</th><th>What</th><th>Details</th><th>Credits</th><th>Balance</th></tr></thead><tbody>'+rows.map(l=>`<tr><td>${new Date(l.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</td><td>${TYPN[l.type]||l.type}</td><td>${esc(l.note||'')}</td><td class="${l.cr<0?'neg':'pos'}" style="font-weight:800">${l.cr>0?'+':'−'}${Math.abs(l.cr).toLocaleString('en-IN')}</td><td>${l.bal.toLocaleString('en-IN')}</td></tr>`).join('')+'</tbody>':'<tbody><tr><td>Nothing here yet.</td></tr></tbody>'}
+ if(acPane==='billing'){const cards=store.get(ukey('aid.cards'),[]);
+  $('pmList').innerHTML=cards.length?cards.map((k,i)=>`<div class="row"><div class="dev"><span class="devic">${k.upi?'⚡':'💳'}</span><div><b>${k.upi?'UPI Autopay · '+esc(k.upi):esc(k.brand)+' •••• '+esc(k.last4)}${i===0?' <span class="tag live">Default</span>':''}</b><small>${k.upi?'Pays your plan every month from your bank':'Expires '+esc(k.exp)+' · '+esc(k.name||'')}</small></div></div><div style="display:flex;gap:6px">${i?`<button class="btn sm" data-pmdef="${i}">Make default</button>`:''}<button class="btn sm" data-pmdel="${i}">Remove</button></div></div>`).join(''):'<div class="row"><div><b>No payment method yet</b><small>Add a card or UPI Autopay so your plan renews without trouble.</small></div></div>';
+  const bi=store.get(ukey('aid.billing'),null);
+  $('biView').innerHTML=bi?`<div class="bigrid"><div><small>Name</small><b>${esc(bi.name)}</b></div><div><small>Email</small><b>${esc(bi.mail)}</b></div><div><small>GSTIN</small><b>${esc(bi.gst||'—')}</b></div><div><small>Address</small><b>${esc([bi.addr,bi.state,bi.pin].filter(Boolean).join(', ')||'—')}</b></div></div>`:'<p class="status">No billing details yet. Add them so your invoices show your name, address and GSTIN.</p>';
+  const inv=invoices();$('invTbl').innerHTML=inv.length?'<thead><tr><th>Invoice</th><th>Date</th><th>For</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>'+inv.map((v,i)=>`<tr><td>${v.no}</td><td>${dmy(v.t)}</td><td>${esc(v.what)}</td><td>${inr(v.amt)}</td><td><span class="tag ${v.st==='Paid'?'live':'pend'}">${v.st}</span></td><td><button class="btn sm" data-inv="${i}">View</button></td></tr>`).join('')+'</tbody>':'<tbody><tr><td>No invoices yet.</td></tr></tbody>'}}
+function invoices(){const L=ledger(),{p,next,renew}=planInfo();let n=0;const out=L.filter(l=>l.amt).map(l=>({no:'FR-'+new Date(l.t).getFullYear()+'-'+String(++n).padStart(4,'0'),t:l.t,what:l.note,amt:l.amt,st:'Paid'}));
+ if(p.id!=='free'&&renew)out.push({no:'FR-'+new Date(next).getFullYear()+'-'+String(++n).padStart(4,'0'),t:next,what:`${p.n} plan renewal · ${p.cr.toLocaleString('en-IN')} credits`,amt:p.inr,st:'Pending'});return out.reverse()}
+$('invTbl').onclick=e=>{const b=e.target.closest('[data-inv]');if(!b)return;const v=invoices()[+b.dataset.inv],u=user(),bi=store.get(ukey('aid.billing'),null)||{name:u.name,mail:u.email},base=v.amt/1.18;
+ $('invBody').innerHTML=`<div class="mphead"><div><b style="font:400 30px/1 'Bebas Neue'">Frame<span style="color:#ff8a1f">ly</span></b><br><small>Tax invoice</small></div><div style="text-align:right"><b>${v.no}</b><br><small>${dmy(v.t)} · ${v.st}</small></div></div><hr><p><small>Billed to</small><br><b>${esc(bi.name)}</b><br>${esc(bi.mail||'')}${bi.gst?'<br>GSTIN '+esc(bi.gst):''}${bi.addr?'<br>'+esc([bi.addr,bi.state,bi.pin].filter(Boolean).join(', ')):''}</p><table><tbody><tr><td>${esc(v.what)}</td><td style="text-align:right">${inr(Math.round(base*100)/100)}</td></tr><tr><td>GST 18%</td><td style="text-align:right">${inr(Math.round((v.amt-base)*100)/100)}</td></tr><tr><td><b>Total</b></td><td style="text-align:right"><b>${inr(v.amt)}</b></td></tr></tbody></table><p class="note">Prototype invoice. Real invoices come from the payment system with your GST details.</p>`;$('invModal').hidden=false};
+$('invClose').onclick=()=>$('invModal').hidden=true;$('invPrint').onclick=()=>window.print();
+/* sessions */
+function thisDevice(){const ua=navigator.userAgent,b=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'Browser',o=/Android/.test(ua)?'Android':/iPhone|iPad/.test(ua)?'iPhone':/Windows/.test(ua)?'Windows':/Mac OS/.test(ua)?'Mac':/Linux/.test(ua)?'Linux':'Device';return{name:b+' on '+o,mob:/Android|iPhone|iPad|Mobile/.test(ua)}}
+function sessions(){let s=store.get(ukey('aid.sessions'),null);const d=thisDevice();if(!s){s=[{id:'s2',name:'Chrome on Android',mob:true,place:'Chennai, India',t:Date.now()-2*864e5},{id:'s3',name:'Safari on iPhone',mob:true,place:'Madurai, India',t:Date.now()-9*864e5}];store.set(ukey('aid.sessions'),s)}return[{id:'cur',cur:1,name:d.name,mob:d.mob,place:'India',t:Date.now()}].concat(s)}
+const ago=t=>{const d=Math.round((Date.now()-t)/864e5);return d<1?'today':d===1?'yesterday':d+' days ago'};
+$('sesList').onclick=e=>{const b=e.target.closest('[data-sout]');if(!b)return;store.set(ukey('aid.sessions'),store.get(ukey('aid.sessions'),[]).filter(s=>s.id!==b.dataset.sout));renderAcct()};
+$('sesAll').onclick=()=>{store.set(ukey('aid.sessions'),[]);renderAcct()};
+/* profile actions */
+$('pNameEdit').onclick=()=>{$('pName').value=user().name;$('pNameView').hidden=true;$('pNameForm').hidden=false;$('pName').focus()};
+$('pNameNo').onclick=()=>{$('pNameView').hidden=false;$('pNameForm').hidden=true};
+$('pNameOk').onclick=()=>{const n=$('pName').value.trim();if(!n)return;const u=user();u.name=n;store.set('aid.user',u);const acc=store.get('aid.accounts',{});if(acc[u.email]){acc[u.email].name=n;store.set('aid.accounts',acc)}prefs.name=n;store.set('aid.prefs',prefs);loadPrefs();showUser();$('pNameNo').click();renderAcct()};
+$('pAvFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),s=Math.min(img.width,img.height);g.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,160,160);store.set(ukey('aid.avatar'),c.toDataURL('image/jpeg',.85));URL.revokeObjectURL(img.src);showUser();renderAcct()};img.src=URL.createObjectURL(f);e.target.value=''};
+$('pAvDel').onclick=()=>{store.set(ukey('aid.avatar'),null);showUser();renderAcct()};
+$('pAuto').onchange=e=>store.set(ukey('aid.autosave'),e.target.checked);$('pShow').onchange=e=>store.set(ukey('aid.showcase'),e.target.checked);
+['pLang','pFormat','pHook','pSil','pBrand'].forEach(id=>$(id).addEventListener('change',()=>{Object.assign(prefs,{brand:$('pBrand').value.trim(),lang:$('pLang').value,format:$('pFormat').value,hook:$('pHook').checked,sil:$('pSil').checked});store.set('aid.prefs',prefs);loadPrefs()}));
+$('pwBtn').onclick=()=>{$('pwForm').hidden=!$('pwForm').hidden;$('pwErr').textContent=''};$('pwNo').onclick=()=>{$('pwForm').hidden=true};
+$('pwOk').onclick=async()=>{const u=user(),acc=store.get('aid.accounts',{}),a=acc[u.email]||{};if(a.hp&&a.hp!==await hashPw($('pwCur').value)){$('pwErr').textContent='Current password is wrong.';return}
+ if($('pwNew').value.length<6){$('pwErr').textContent='New password must be at least 6 characters.';return}a.hp=await hashPw($('pwNew').value);acc[u.email]=Object.assign({name:u.name,provider:u.provider},a);store.set('aid.accounts',acc);$('pwCur').value=$('pwNew').value='';$('pwForm').hidden=true;renderAcct();$('pwHint').textContent='Password saved ✓ You can now sign in with your email and password.'};
+$('delGo').onclick=()=>{if($('delTxt').value.trim()!=='DELETE'){$('delErr').textContent='Type DELETE in capitals to confirm.';return}const u=user(),acc=store.get('aid.accounts',{});delete acc[u.email];store.set('aid.accounts',acc);
+ ['aid.credits','aid.plan','aid.planAt','aid.ledger','aid.projects','aid.cards','aid.billing','aid.sessions','aid.avatar','aid.renew','aid.autosave','aid.showcase'].forEach(k=>localStorage.removeItem(ukey(k)));$('delTxt').value='';logout()};
+/* subscription */
+$('subRenew').onchange=e=>{store.set(ukey('aid.renew'),e.target.checked);renderAcct()};
+/* billing */
+const luhn=n=>{let s=0,d=false;for(let i=n.length-1;i>=0;i--){let x=+n[i];if(d){x*=2;if(x>9)x-=9}s+=x;d=!d}return s%10===0};
+const brandOf=n=>/^4/.test(n)?'Visa':/^(5[1-5]|2[2-7])/.test(n)?'Mastercard':/^3[47]/.test(n)?'Amex':/^(60|65|81|82|508)/.test(n)?'RuPay':'Card';
+$('pmType').addEventListener('click',()=>setTimeout(()=>{const t=pill('pmType');$('pmCard').hidden=t!=='card';$('pmUpi').hidden=t!=='upi';$('pmErr').textContent=''}));
+$('cNum').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,19).replace(/(.{4})/g,'$1 ').trim()};
+$('pmAdd').onclick=()=>{const err=$('pmErr'),cards=store.get(ukey('aid.cards'),[]);err.textContent='';
+ if(pill('pmType')==='upi'){const v=$('uId').value.trim();if(!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(v)){err.textContent='Enter a valid UPI ID, like name@okaxis.';return}cards.push({upi:v});$('uId').value=''}
+ else{const n=$('cNum').value.replace(/\D/g,''),ex=$('cExp').value.trim(),m=ex.match(/^(\d{2})\/(\d{2})$/);
+  if(n.length<12||!luhn(n)){err.textContent='This card number is not valid.';return}if(!m||+m[1]<1||+m[1]>12||new Date(2000+ +m[2],+m[1])<new Date()){err.textContent='Enter a valid expiry, like 08/29.';return}if(!/^\d{3,4}$/.test($('cCvc').value)){err.textContent='Enter the 3 or 4 digit CVC.';return}
+  cards.push({brand:brandOf(n),last4:n.slice(-4),exp:ex,name:$('cName').value.trim()});['cNum','cExp','cCvc','cName'].forEach(i=>$(i).value='')}
+ store.set(ukey('aid.cards'),cards);renderAcct()};
+$('pmList').onclick=e=>{const d=e.target.closest('[data-pmdel]'),f=e.target.closest('[data-pmdef]'),cards=store.get(ukey('aid.cards'),[]);if(d)cards.splice(+d.dataset.pmdel,1);else if(f)cards.unshift(cards.splice(+f.dataset.pmdef,1)[0]);else return;store.set(ukey('aid.cards'),cards);renderAcct()};
+$('biEdit').onclick=()=>{const u=user(),bi=store.get(ukey('aid.billing'),null)||{name:u.name,mail:u.email};$('biName').value=bi.name||'';$('biMail').value=bi.mail||'';$('biGst').value=bi.gst||'';$('biState').value=bi.state||'';$('biAddr').value=bi.addr||'';$('biPin').value=bi.pin||'';$('biForm').hidden=false;$('biView').hidden=true;$('biEdit').hidden=true};
+$('biNo').onclick=()=>{$('biForm').hidden=true;$('biView').hidden=false;$('biEdit').hidden=false};
+$('biOk').onclick=()=>{store.set(ukey('aid.billing'),{name:$('biName').value.trim(),mail:$('biMail').value.trim(),gst:$('biGst').value.trim().toUpperCase(),state:$('biState').value.trim(),addr:$('biAddr').value.trim(),pin:$('biPin').value.trim()});$('biNo').click();renderAcct()};
+
+function route(){let h=(location.hash||'#home').slice(1);
+ if(h===ADMIN_HASH){document.body.dataset.auth='admin';stop();tool='';document.body.dataset.tool='';document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!=='admin');showAdmin();window.scrollTo(0,0);return}
+ if(!user()){if(h!=='login')history.replaceState(null,'','#login');h='login'}else if(h==='login'){h='home';history.replaceState(null,'','#home')}
+ document.body.dataset.auth=user()?'in':'out';showUser();admDot();if(h==='recreate'){h='reframe';history.replaceState(null,'','#reframe');setPill('rDir','h')}
+ const isTool=TOOLS[h]&&TOOLS[h].live; if(!isTool&&!['home','dashboard','settings','plans','login'].includes(h)){h='home';history.replaceState(null,'','#home')}
+ document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==(isTool?'studio':h));
+ document.querySelectorAll('[data-nav]').forEach(a=>a.dataset.nav===h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ document.body.dataset.tool=isTool?h:'';if(isTool)setStudioOpen(true);$('studioBtn').classList.toggle('on',!!isTool);
+ if(isTool)enterTool(h);else{stop();tool=''}
+ if(h==='home')renderHome(); if(h==='dashboard')renderDash(); if(h==='plans'){renderPlans();renderRates()} if(h==='settings')acGo(acPane); meter();
+ window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+
+/* ---------- engine state ---------- */
+const S={file:null,url:'',dur:0,vw:0,vh:0,rms:[],sil:[],frames:[],segs:[],ovs:[],people:[],path:[],aspect:'9:16',playing:false,busy:false,scene:'',cw:1};
+const status=(t,err)=>{$('status').textContent=t;$('status').className='status'+(err?' err':'')};
+let sampleP,dlP;
+const cap=n=>(window.claude&&window.claude.use)?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+sampleP=cap('sample');dlP=cap('downloads');
+cap('dictation').then(d=>{if(!d)return;$('mic').dataset.ok='1';if(tool==='director')$('mic').hidden=false;
+ let base='';d.onPartial(({text})=>{$('prompt').value=base+text});d.onFinal(({text})=>{base+=text+' ';$('prompt').value=base});
+ d.onState(({state})=>{$('mic').textContent=state==='listening'?'■':'🎙'});
+ $('mic').onclick=()=>{if($('mic').textContent==='■'){d.stop().catch(()=>{});return}base=$('prompt').value?$('prompt').value+' ':'';d.start().catch(e=>{if(e&&e.code==='not_granted')$('mic').hidden=true})}});
+
+const CHIPS=['Make this a 30 sec reel, cut the boring parts, add a punchy hook','20 sec energetic short, only the best moments','Vertical reel, both speakers must stay fully visible','Horizontal for YouTube, remove all silences'];
+$('chips').innerHTML=CHIPS.map((c,i)=>`<button class="chip" data-i="${i}">${esc(c)}</button>`).join('');
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(b){$('prompt').value=CHIPS[+b.dataset.i];$('prompt').focus()}};
+
+function toolAspect(){if(tool==='director')return pill('dFormat');if(tool==='reframe')return pill('rDir')==='h'?'16:9':'9:16';return'orig'}
+function showGroups(){document.querySelectorAll('[data-for]').forEach(el=>el.hidden=el.dataset.for!==tool||(el.dataset.dir&&el.dataset.dir!==pill('rDir'))||(el.dataset.fill&&el.dataset.fill!==pill('xFill')))}
+function enterTool(t){stop();const prev=tool;tool=t;const T=TOOLS[t];
+ if(S.owner&&S.owner!==t&&!S.busy){resetStage();if(VIDS[t]){setTimeout(()=>load(VIDS[t]),0)}}
+ $('sKick').textContent=T.kick;$('sName').textContent=T.name;$('sTag').textContent=T.tag;$('sArt').innerHTML=`<img src="img/${t}.jpg" alt="">`;
+ $('sSteps').innerHTML=T.steps.map((s,i)=>`<span class="step"><b>${t==='director'?'SC ':''}0${i+1}</b>${s}</span>`).join('');
+ showGroups();
+ $('go').textContent=T.run;$('repT').textContent=T.rep;$('fSafeL').textContent=T.safe;$('sNote').innerHTML=T.note;
+ $('mic').hidden=!(t==='director'&&$('mic').dataset.ok);
+ $('go').hidden=t==='silence';
+ $('out').hidden=true;
+ if(S.dur){S.aspect=toolAspect();S.ovs=[];S.people=[];
+   if(t==='silence'){liveSilence()}else{S.sil=detect(.12,.6);S.segs=[{start:0,end:S.dur,reason:'Full video (not run yet)',on:true}];$('summary').textContent='Not run yet. Adjust the settings and press "'+T.run+'".';}
+   buildPath();render();seek(S.segs[0].start);status('Video loaded. '+(t==='silence'?'Cuts update live as you move the sliders.':'Press "'+T.run+'" when ready.'))}
+ else{$('summary').textContent='No plan yet.';status('Load a video to begin.')}
+ updateCost()}
+
+function onSetting(id){if(id==='mpFilter'){renderAcct();return}if(id==='pmType')return;
+ if(!S.dur){showGroups();updateCost();return}
+ if(['rDir','xFill'].includes(id))showGroups();
+ if(['dFormat','rDir','xFill'].includes(id)){S.aspect=toolAspect();buildPath();draw()}
+ if(['rFocus'].includes(id)){buildPath();draw()}
+ updateCost()}
+$('rSmooth').oninput=()=>{$('rSmoothO').textContent=['Snappy','Smooth','Smoother','Cinematic'][$('rSmooth').value-1];if(S.dur){buildPath();draw()}};
+['sSens','sMin','sPad'].forEach(id=>$(id).oninput=()=>{silenceLabels();if(S.dur)liveSilence()});
+function silenceLabels(){$('sSensO').textContent=['Very low','Very low','Low','Low','Medium','Medium','High','High','Very high','Max'][$('sSens').value-1];$('sMinO').textContent=($('sMin').value/10).toFixed(1)+' s';$('sPadO').textContent=($('sPad').value/100).toFixed(2)+' s'}
+
+/* ---------- cost (Scene Recreate) ---------- */
+function aiFill(){return S.dur&&outSize()[0]/outSize()[1]>S.vw/S.vh+.01}
+const aiScene=()=>tool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai';
+function rateNow(){if(tool==='silence')return 0;if(tool==='reframe'){if(!aiFill())return CR.crop;if(pill('xFill')==='blur')return CR.crop;return CR.ltx720}
+ if(aiFill())return CR.ltx720;return CR.director}
+function jobCredits(){return Math.ceil(((tool==='reframe'&&aiScene()&&aiFill())?S.dur:outLen()||0)*rateNow())}
+function updateCost(){
+ const P=plan();
+ const r=rateNow()||CR.ltx720;
+ if(!S.dur){$('xCost').textContent=`${r} credits / sec`;$('xCostNote').textContent=`Load a clip to see the total. You have ${credits().toLocaleString('en-IN')} credits.`}
+ else{const len=outLen();$('xCost').textContent=`${jobCredits().toLocaleString('en-IN')} credits`;
+  $('xCostNote').textContent=`${len.toFixed(1)} s × ${r} credit${r>1?'s':''}/s · ${aiScene()&&aiFill()?'fal LTX 2.3 Outpaint · same quality as your video · max 20 s':aiFill()?'blur fill':'people-safe crop'} · you have ${credits().toLocaleString('en-IN')}`}
+ const cl=$('credLine');if(!S.dur){cl.textContent='';return}const need=jobCredits();
+ cl.innerHTML=need?`Export: <b>${need.toLocaleString('en-IN')} credits</b> (${rateNow()}/s)`:'Export: <b>Free</b>'}
+
+/* ---------- load ---------- */
+const pickFile=()=>$('file').click();
+$('upEmpty').onclick=pickFile;$('upEmpty').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickFile()}};$('upReplace').onclick=pickFile;$('drop').onclick=()=>{if(!S.dur)pickFile()};
+$('upbox').addEventListener('click',async e=>{const b=e.target.closest('[data-demo]');if(!b)return;
+ const k=b.dataset.demo,lbl=b.textContent;b.disabled=true;b.textContent='Loading…';
+ try{const r=await fetch('demo-'+k+'.mp4');if(!r.ok)throw 0;const blob=await r.blob();
+  if(tool==='director')$('prompt').value=k==='podcast'?'Make this podcast an 8 sec reel, nobody should be cut off, remove silences, add a hook text':'Make a 6 sec punchy reel from this vlog, remove silences, add a hook text';
+  await load(new File([blob],'demo-'+k+'.mp4',{type:'video/mp4'}))}
+ catch(err){status('Could not load the demo clip.',true)} b.disabled=false;b.textContent=lbl});
+$('file').onchange=e=>{const f=e.target.files[0];if(f)load(f);e.target.value=''};
+['stage','upbox'].forEach(id=>{const el=$(id);
+ ['dragover','dragenter'].forEach(n=>el.addEventListener(n,e=>{e.preventDefault();$('upbox').classList.add('over')}));
+ ['dragleave','drop'].forEach(n=>el.addEventListener(n,e=>{e.preventDefault();$('upbox').classList.remove('over')}));
+ el.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('video'))load(f)})});
+const tv=$('thumbv');tv.addEventListener('timeupdate',()=>{if(tv.currentTime>Math.min(4,(tv.duration||4)-.1))tv.currentTime=0});
+
+const VIDS={};
+function resetStage(){stop();if(S.url)URL.revokeObjectURL(S.url);S.frames.forEach(x=>URL.revokeObjectURL(x.url));
+ Object.assign(S,{owner:'',file:null,url:'',dur:0,vw:0,vh:0,rms:[],sil:[],frames:[],segs:[],ovs:[],people:[],path:[],scene:''});
+ v.removeAttribute('src');v.load();tv.removeAttribute('src');tv.load();$('upEmpty').hidden=false;$('upFull').hidden=true;$('drop').hidden=false;cv.hidden=true;$('out').hidden=true;
+ $('thumbs').innerHTML='';$('segs').innerHTML='';$('ovs').innerHTML='';$('fOrig').textContent='–';['go','play','exp'].forEach(i=>$(i).disabled=true);$('credLine').textContent='';$('xScene').value=''}
+async function load(f){
+ if(S.busy)return;S.busy=true;stop();['go','play','exp'].forEach(i=>$(i).disabled=true);
+ if(S.url)URL.revokeObjectURL(S.url);S.frames.forEach(x=>URL.revokeObjectURL(x.url));
+ VIDS[tool]=f;Object.assign(S,{owner:tool,file:f,url:URL.createObjectURL(f),rms:[],sil:[],frames:[],segs:[],ovs:[],people:[],path:[],scene:''});
+ v.src=S.url;await once(v,'loadedmetadata');
+ S.dur=v.duration;S.vw=v.videoWidth;S.vh=v.videoHeight;
+ $('drop').hidden=true;cv.hidden=false;$('out').hidden=true;
+ tv.src=S.url;tv.play().catch(()=>{});$('upEmpty').hidden=true;$('upFull').hidden=false;$('upName').textContent=f.name;$('upInfo').textContent=`${S.vw}×${S.vh} · ${S.vw>=S.vh?'horizontal 16:9':'vertical 9:16'} · ${fmt(S.dur)}`;$('fOrig').textContent=fmt(S.dur);
+ status('Reading frames…');await grabFrames();
+ status('Reading the audio…');await readAudio();
+ ['go','play','exp'].forEach(i=>$(i).disabled=false);S.busy=false;
+ setPill('rDir',S.vw>=S.vh?'v':'h');
+ enterTool(tool);
+}
+async function grabFrames(){
+ const n=clamp(Math.round(S.dur/2),6,12),c=document.createElement('canvas');
+ const w=320,h=Math.round(w*S.vh/S.vw);c.width=w;c.height=h;const g=c.getContext('2d');
+ const a=document.createElement('video');a.muted=true;a.src=S.url;a.playsInline=true;await once(a,'loadedmetadata');
+ for(let i=0;i<n;i++){const t=(i+.5)*S.dur/n;a.currentTime=t;await once(a,'seeked');
+  g.drawImage(a,0,0,w,h);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.72));
+  S.frames.push({t,blob,url:URL.createObjectURL(blob)})}
+ $('thumbs').innerHTML=S.frames.map(f=>`<img alt="" src="${f.url}">`).join('')}
+async function readAudio(){
+ S.rms=[];if(S.file.size>400e6)return;
+ try{const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+  const buf=await ac.decodeAudioData(await S.file.arrayBuffer());ac.close();
+  const d=buf.getChannelData(0),sr=buf.sampleRate,win=Math.round(sr*.05);
+  for(let i=0;i+win<=d.length;i+=win){let s=0;for(let j=i;j<i+win;j+=4)s+=d[j]*d[j];S.rms.push(Math.sqrt(s/(win/4)))}
+ }catch(e){S.rms=[]}
+ drawWave()}
+function detect(factor,minLen){const R=S.rms,out=[];if(!R.length)return out;
+ const so=[...R].sort((a,b)=>a-b),p20=so[Math.floor(so.length*.2)]||0,p90=so[Math.floor(so.length*.9)]||0,thr=p20+(p90-p20)*factor;let st=-1;
+ R.forEach((r,i)=>{if(r<thr){if(st<0)st=i}else if(st>=0){if((i-st)*.05>=minLen)out.push({start:st*.05,end:i*.05});st=-1}});
+ if(st>=0&&(R.length-st)*.05>=minLen)out.push({start:st*.05,end:Math.min(S.dur,R.length*.05)});return out}
+function keepFromSilence(sil,pad,reason){let keep=[],t=0;
+ for(const s of sil){const a=s.start+pad,b=Math.max(a,s.end-pad);if(a-t>.25)keep.push({start:t,end:Math.min(S.dur,a),reason,on:true});t=b}
+ if(S.dur-t>.25)keep.push({start:t,end:S.dur,reason,on:true});return keep}
+function drawWave(){const c=$('wave'),r=c.getBoundingClientRect();c.width=Math.max(300,r.width*devicePixelRatio|0);c.height=56*devicePixelRatio|0;const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+ if(!S.rms.length)return;const mx=Math.max(...S.rms)||1,n=S.rms.length;g.fillStyle=getComputedStyle(document.body).getPropertyValue('--ac')||'#fff';
+ for(let x=0;x<c.width;x+=3){const i=Math.floor(x/c.width*n),h=Math.max(1,S.rms[i]/mx*c.height*.8);g.fillRect(x,(c.height-h)/2,2,h)}}
+window.addEventListener('resize',()=>{if(tool&&S.rms.length)drawWave()});
+
+/* ---------- silence studio ---------- */
+function liveSilence(){const sens=+$('sSens').value,minLen=$('sMin').value/10,pad=$('sPad').value/100;
+ S.sil=detect(.03+sens*.03,minLen);S.segs=keepFromSilence(S.sil,pad,'Speech');
+ if(!S.segs.length)S.segs=[{start:0,end:S.dur,reason:'Full video',on:true}];
+ const cut=S.dur-S.segs.reduce((a,s)=>a+s.end-s.start,0);
+ $('summary').textContent=S.rms.length?`Found ${S.sil.length} pause${S.sil.length===1?'':'s'}. Cut ${cut.toFixed(1)} s of dead air (${Math.round(cut/S.dur*100)}% shorter).`:'No audio track found in this clip.';
+ $('fSafe').textContent=String(S.sil.length);render();if(!S.playing)draw()}
+
+/* ---------- AI run ---------- */
+$('go').onclick=run;
+async function askAI(ask){const sample=await sampleP;if(!sample)return null;
+ let images=[];try{const lim=await sample.limits();if(lim&&lim.images)images=S.frames.map(f=>f.blob)}catch(e){}
+ const fr=images.length?`Attached are ${images.length} frames in time order at seconds: ${JSON.stringify(S.frames.map(f=>+f.t.toFixed(2)))}.`:'No frames are attached.';
+ try{return await sample.json(ask.replace('{{FRAMES}}',fr),{images,modelTier:'default'})}
+ catch(e){status(e&&e.code==='not_granted'?'AI permission not given, using offline mode.':'AI call failed, using offline mode.',true);return null}}
+const PEOPLE=`"people": [{"t": frame second, "boxes": [[x, y, w, h], ...]}]  one entry per attached frame; boxes normalized 0..1 of the frame, covering each visible person's head and visible body generously; [] if nobody`;
+const VID=()=>`Video: ${S.dur.toFixed(2)} s long, ${S.vw}x${S.vh} (${S.vw>=S.vh?'horizontal':'vertical'}).`;
+async function run(){
+ if(S.busy||!S.dur)return;S.busy=true;$('go').disabled=true;stop();$('summary').textContent='Working…';let pl=null;
+ if(tool==='director'){
+  const p=$('prompt').value.trim()||'Make a short punchy reel from this video';const len=pill('dLen'),pace=pill('dPace'),useSil=$('dSil').checked,hook=$('dHook').checked;
+  S.sil=detect(.12,pace==='fast'?.35:pace==='calm'?.9:.6);
+  status('AI Director is watching the frames and planning… (10 to 40 sec)');
+  pl=await askAI(`You are "AI Director", an expert short-form video editor for Indian creators.
+User instruction (English or any Indian language, possibly romanized): """${p}"""
+Settings: target length ${len==='auto'?'as the instruction says, else your judgement':len+' seconds'}; pace ${pace}; output format ${pill('dFormat')}; ${useSil?'remove silences':'keep natural pauses'}; ${hook?'add hook text':'no on-screen text'}.
+${VID()}
+Detected silent ranges in seconds: ${JSON.stringify(S.sil.map(s=>[+s.start.toFixed(2),+s.end.toFixed(2)]))}
+{{FRAMES}}
+Return ONLY a JSON object:
+{"summary": "2 short sentences in plain English saying what you did",
+ "keep": [{"start": seconds, "end": seconds, "reason": "very short reason in English"}]  sorted, non-overlapping, inside 0..${S.dur.toFixed(2)}, each piece at least 1 s, total close to the target length,
+ "overlays": [{"start": seconds, "end": seconds, "text": "short punchy hook text"}]  ${hook?'1 to 4 items':'empty array'}, written in ${$('lang').value} (native script) unless the instruction names another language; times inside kept pieces,
+ ${PEOPLE},
+ "scene": "one line English description of the environment"}`);
+  if(!pl||!Array.isArray(pl.keep)){const m=p.toLowerCase().match(/(\d+)\s*(sec|s\b|second)/);const target=len!=='auto'?+len:m?+m[1]:null;
+   let keep=useSil?keepFromSilence(S.sil,.05,'Speech'):[{start:0,end:S.dur,reason:'Full video',on:true}];
+   if(target){let acc=0;keep=keep.filter(k=>{if(acc>=target)return false;const l=Math.min(k.end-k.start,target-acc);k.end=k.start+l;acc+=l;return l>=1})}
+   pl={summary:'Offline mode: '+(useSil?'removed silences':'kept the full video')+(target?`, trimmed to about ${target} s`:'')+'. (AI not connected, so no hook text or people tracking.)',keep,overlays:[],people:[]}}
+ }
+ else if(tool==='reframe'&&pill('rDir')==='h'){
+  if(pill('xFill')==='blur'){pl={summary:'Blur fill: the sides are filled with a soft blurred copy of your video. No AI needed.'}}
+  else{status('Reading the scene… (10 to 30 sec)');
+  pl=await askAI(`You prepare a vertical video for AI outpainting to a wider 16:9 frame.
+${VID()}
+{{FRAMES}}
+Return ONLY a JSON object: {"summary": "1 to 2 short sentences: what the AI will add on the left and right", "scene": "a detailed English description of the full environment around the subject: room or place, walls, objects, light direction, colours; for an outpainting model", "risk": "low" | "medium" | "high"  (how hard the outpaint is: moving camera, crowds, text = higher)}`);
+  if(!pl)pl={summary:'Offline mode: AI not connected. The preview extends the edges so you can judge the framing; the full version rebuilds the scene with AI.',scene:''};
+  if(pl.scene)$('xScene').value=pl.scene}
+  pl.keep=[{start:0,end:S.dur,reason:'Full video, widened to 16:9'}];
+ }
+ else if(tool==='reframe'){
+  status('Finding people in the frames… (10 to 30 sec)');
+  pl=await askAI(`You locate people in video frames for a smart vertical reframe.
+${VID()}
+{{FRAMES}}
+Return ONLY a JSON object: {"summary": "1 short sentence: how many people and where they are", ${PEOPLE}}`);
+  if(!pl)pl={summary:'Offline mode: AI not connected, so this uses a centre crop. Connect AI to track people.',people:[]};
+  pl.keep=[{start:0,end:S.dur,reason:'Full video, reframed to 9:16'}];
+ }
+ apply(pl);S.busy=false;$('go').disabled=false;updateCost();
+}
+function apply(pl){
+ const num=x=>clamp(+x||0,0,S.dur);
+ S.segs=(pl.keep||[]).map(k=>({start:num(k.start),end:num(k.end),reason:String(k.reason||''),on:true})).filter(k=>k.end-k.start>=.3).sort((a,b)=>a.start-b.start);
+ if(!S.segs.length)S.segs=[{start:0,end:S.dur,reason:'Full video',on:true}];
+ S.ovs=(pl.overlays||[]).slice(0,4).map(o=>({start:num(o.start),end:num(o.end),text:String(o.text||'').slice(0,80)})).filter(o=>o.text&&o.end>o.start);
+ S.people=(pl.people||[]).map(f=>({t:num(f.t),boxes:(f.boxes||[]).filter(b=>Array.isArray(b)&&b.length===4).map(b=>b.map(x=>clamp(+x||0,0,1)))})).sort((a,b)=>a.t-b.t);
+ S.scene=String(pl.scene||'');
+ let sum=String(pl.summary||'Done.');if(pl.risk)sum+=` Outpaint difficulty: ${pl.risk}.`;$('summary').textContent=sum;
+ S.aspect=toolAspect();buildPath();render();seek(S.segs[0].start);
+ status('Done. Press ▶ Preview, then Export.')}
+
+/* ---------- reframe path ---------- */
+const ev=n=>Math.max(2,Math.round(n/2)*2);
+function outSize(){const a=S.aspect;if(S.vw&&S.vh&&(a==='9:16'||a==='16:9')){const horiz=S.vw>=S.vh;
+ if(a==='9:16'){const H=horiz?Math.min(S.vh,2160):Math.min(S.vh,3840);return[ev(H*9/16),ev(H)]}
+ const Hs=horiz?Math.min(S.vh,2160):Math.min(S.vw,2160);return[ev(Hs*16/9),ev(Hs)]}
+ if(a==='9:16')return[540,960];if(a==='16:9')return[960,540];if(a==='1:1')return[720,720];if(a==='4:5')return[576,720];if(a==='21:9')return[1260,540];const k=Math.min(1,2160/Math.min(S.vw,S.vh));return[Math.round(S.vw*k),Math.round(S.vh*k)]}
+function buildPath(){
+ const [ow,oh]=outSize();cv.width=ow;cv.height=oh;
+ const outAR=ow/oh,srcAR=S.vw/S.vh;S.path=[];let fits=0,total=0;
+ $('badge').hidden=true;
+ if(outAR>=srcAR-.01){if(tool!=='silence')$('fSafe').textContent=outAR>srcAR+.01?(tool==='reframe'&&pill('xFill')==='blur'?'Blur fill':'AI scene'):'No crop';
+  if(outAR>srcAR+.01){$('badge').hidden=false;$('badge').textContent=tool==='reframe'?(pill('xFill')==='blur'?'9:16 → 16:9 · blur fill':'9:16 → 16:9 · AI Scene Recreate preview'):'AI scene fill · preview'}updateFacts();return}
+ const cw=outAR/srcAR,main=tool==='reframe'&&pill('rFocus')==='main';
+ const pts=(S.people.length?S.people:[{t:0,boxes:[]}]).map(f=>{
+  let bx=f.boxes;if(main&&bx.length>1)bx=[bx.reduce((a,b)=>a[2]*a[3]>=b[2]*b[3]?a:b)];
+  if(!bx.length)return{t:f.t,c:.5,fit:false,u:null};
+  const x0=Math.min(...bx.map(b=>b[0])),x1=Math.max(...bx.map(b=>b[0]+b[2])),pad=.02;total++;
+  if(x1-x0+2*pad>cw)return{t:f.t,c:(x0+x1)/2,fit:true,u:[x0,x1]};
+  fits++;return{t:f.t,c:(x0+x1)/2,fit:false,u:[x0-pad,x1+pad]}});
+ const rad=tool==='reframe'?+$('rSmooth').value-1:1;
+ const sm=pts.map((p,i)=>{const n=pts.slice(Math.max(0,i-rad),i+rad+1);return n.reduce((a,b)=>a+b.c,0)/n.length});
+ S.path=pts.map((p,i)=>{let c=clamp(sm[i],cw/2,1-cw/2);
+  if(p.u&&!p.fit){if(p.u[0]<c-cw/2)c=p.u[0]+cw/2;if(p.u[1]>c+cw/2)c=p.u[1]-cw/2;c=clamp(c,cw/2,1-cw/2)}
+  return{t:p.t,c,fit:p.fit}});
+ S.cw=cw;
+ $('badge').hidden=false;$('badge').textContent=S.people.length?'Smart Reframe · people-safe':'Smart Reframe · centre crop';
+ if(tool!=='silence')$('fSafe').textContent=total?`${fits}/${total} · ${total-fits} fill`:'Centre';
+ updateFacts()}
+function pathAt(t){const P=S.path;if(!P.length)return{c:.5,fit:false};if(t<=P[0].t)return P[0];if(t>=P[P.length-1].t)return P[P.length-1];
+ for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(t>=a.t&&t<=b.t){if(a.fit||b.fit)return{c:a.c,fit:true};let k=(t-a.t)/(b.t-a.t);k=k*k*(3-2*k);return{c:a.c+(b.c-a.c)*k,fit:false}}}return P[0]}
+
+/* ---------- drawing ---------- */
+function draw(){
+ if(!S.dur)return;const W=cv.width,H=cv.height,outAR=W/H,srcAR=S.vw/S.vh,t=v.currentTime;
+ cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+ if(outAR<srcAR-.01){const p=pathAt(t);
+  if(p.fit)blurFill(W,H);else{const sw=S.vw*S.cw,sx=clamp(p.c*S.vw-sw/2,0,S.vw-sw);cx.drawImage(v,sx,0,sw,S.vh,0,0,W,H)}}
+ else if(outAR>srcAR+.01){const dh=H,dw=dh*srcAR,dx=(W-dw)/2,strip=S.vw*.06;
+  cx.save();cx.filter='blur(10px) saturate(1.15)';
+  cx.drawImage(v,0,0,strip,S.vh,-20,-20,dx+40,H+40);cx.drawImage(v,S.vw-strip,0,strip,S.vh,dx+dw-20,-20,dx+40,H+40);cx.restore();
+  cx.drawImage(v,dx,0,dw,dh);
+  if(tool==='reframe'&&pill('xFill')==='blur'){blurFill(W,H)}
+  else if(tool==='reframe'){cx.save();cx.setLineDash([10,8]);cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=2;cx.strokeRect(dx+1,1,dw-2,H-2);cx.restore();
+   cx.fillStyle='rgba(0,0,0,.55)';cx.font=`700 ${Math.max(14,Math.round(H*.03))}px "Plus Jakarta Sans",sans-serif`;const L='AI fills here',lw=cx.measureText(L).width+20;
+   [dx/2,W-dx/2].forEach(x=>{cx.fillRect(x-lw/2,H/2-H*.03,lw,H*.055);cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(L,x,H/2+4);cx.fillStyle='rgba(0,0,0,.55)'});cx.textAlign='start'}}
+ else cx.drawImage(v,0,0,W,H);
+ for(const o of S.ovs)if(t>=o.start&&t<=o.end)caption(o.text,W,H);
+ if(plan().wm){cx.save();cx.globalAlpha=.7;cx.font=`800 ${Math.round(Math.min(W,H)*.035)}px "Plus Jakarta Sans",sans-serif`;cx.fillStyle='#fff';cx.textAlign='right';cx.fillText('▶ Framely',W-14,H-14);cx.restore()}}
+function blurFill(W,H){const k=Math.max(W/S.vw,H/S.vh);cx.save();cx.filter='blur(22px) brightness(.65)';cx.drawImage(v,(W-S.vw*k)/2,(H-S.vh*k)/2,S.vw*k,S.vh*k);cx.restore();
+ const k2=Math.min(W/S.vw,H/S.vh);cx.drawImage(v,(W-S.vw*k2)/2,(H-S.vh*k2)/2,S.vw*k2,S.vh*k2)}
+function caption(text,W,H){
+ const fs=Math.round(Math.min(W,H)*.07);cx.font=`800 ${fs}px "Plus Jakarta Sans","Noto Sans Devanagari","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Malayalam","Noto Sans Kannada","Noto Sans Bengali","Noto Sans Gujarati","Noto Sans Gurmukhi",sans-serif`;cx.textAlign='center';
+ const words=text.split(/\s+/),lines=[];let cur='';for(const w of words){const tr=cur?cur+' '+w:w;if(cx.measureText(tr).width>W*.86&&cur){lines.push(cur);cur=w}else cur=tr}if(cur)lines.push(cur);
+ const y0=H*(W<H?.22:.16);lines.forEach((l,i)=>{const y=y0+i*fs*1.25,mw=cx.measureText(l).width;
+  const gr=cx.createLinearGradient(W/2-mw/2,0,W/2+mw/2,0);gr.addColorStop(0,'#ffe08a');gr.addColorStop(.45,'#ffc83d');gr.addColorStop(1,'#ff3d2e');cx.fillStyle=gr;cx.fillRect(W/2-mw/2-14,y-fs*.95,mw+28,fs*1.25);cx.fillStyle='#111';cx.fillText(l,W/2,y)});cx.textAlign='start'}
+
+/* ---------- timeline ---------- */
+function render(){
+ $('segs').innerHTML=S.segs.map((s,i)=>`<li class="${s.on?'':'off'}"><input type="checkbox" data-i="${i}" ${s.on?'checked':''} aria-label="Keep segment ${i+1}"><span class="tm">${fmt(s.start)}–${fmt(s.end)}</span><span class="why">${esc(s.reason)}</span></li>`).join('');
+ const tr=$('track'),head=$('head'),wave=$('wave');
+ tr.innerHTML=S.sil.map(s=>`<div class="sil" style="left:${s.start/S.dur*100}%;width:${(s.end-s.start)/S.dur*100}%"></div>`).join('')+S.segs.map(s=>`<div class="seg ${s.on?'':'off'}" style="left:${s.start/S.dur*100}%;width:${(s.end-s.start)/S.dur*100}%"></div>`).join('');
+ tr.prepend(wave);tr.appendChild(head);drawWave();
+ $('ovs').innerHTML=S.ovs.length?'<small style="color:var(--mute)">On-screen text (editable):</small>'+S.ovs.map((o,i)=>`<input data-o="${i}" value="${esc(o.text)}" aria-label="Overlay ${i+1}">`).join(''):'';
+ updateFacts()}
+$('segs').onchange=e=>{const i=e.target.dataset.i;if(i!=null){S.segs[i].on=e.target.checked;render();updateCost()}};
+$('ovs').oninput=e=>{const i=e.target.dataset.o;if(i!=null){S.ovs[i].text=e.target.value;if(!S.playing)draw()}};
+const outLen=()=>S.segs.filter(s=>s.on).reduce((a,s)=>a+s.end-s.start,0);
+function updateFacts(){$('fOut').textContent=S.segs.some(s=>s.on)?fmt(outLen()):'–';updateCost()}
+$('track').onclick=e=>{if(!S.dur)return;const r=$('track').getBoundingClientRect();seek((e.clientX-r.left)/r.width*S.dur)};
+
+/* ---------- playback ---------- */
+let ac=null,dest=null,raf=0,onEnd=null;
+function ensureAudio(){if(ac)return;try{const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();const src=ac.createMediaElementSource(v);dest=ac.createMediaStreamDestination();src.connect(ac.destination);src.connect(dest)}catch(e){ac=null}}
+const nextOn=t=>S.segs.find(s=>s.on&&t<s.end-.05);
+async function seek(t){if(!S.dur)return;v.currentTime=clamp(t,0,S.dur);await once(v,'seeked');draw();tick()}
+function tick(){$('head').style.left=(v.currentTime/S.dur*100)+'%';$('time').textContent=fmt(v.currentTime)+' / '+fmt(S.dur)}
+function loop(){if(!S.playing)return;const s=nextOn(v.currentTime);
+ if(!s){stop();if(onEnd)onEnd();return}
+ if(v.currentTime<s.start-.05)v.currentTime=s.start;draw();tick();raf=requestAnimationFrame(loop)}
+async function play(from){ensureAudio();if(ac&&ac.state==='suspended')await ac.resume().catch(()=>{});
+ const s=nextOn(from??v.currentTime)||S.segs.find(x=>x.on);if(!s)return;
+ if(from!=null||v.currentTime<s.start)v.currentTime=Math.max(s.start,from??0);
+ S.playing=true;$('play').textContent='❚❚ Pause';await v.play().catch(()=>{});loop()}
+function stop(){S.playing=false;v.pause();cancelAnimationFrame(raf);$('play').textContent='▶ Preview'}
+$('play').onclick=()=>{if(S.playing)stop();else{const s=nextOn(v.currentTime);play(s?null:0)}};
+
+/* ---------- export ---------- */
+/* ---------- real AI scene via fal (owner's fal connector) ---------- */
+const FAL_EP='fal-ai/ltx-2.3-quality/outpaint',FAL_SRV='Fal MCP';
+let mcpP=null;const getMcp=()=>mcpP||(mcpP=cap('mcp'));
+function deepFind(o,fn,seen=new Set()){if(o&&typeof o==='object'){if(seen.has(o))return null;seen.add(o);if(fn(o))return o;for(const k in o){const r=deepFind(o[k],fn,seen);if(r)return r}}return null}
+function asObj(p){if(typeof p==='string'){try{return JSON.parse(p)}catch(e){return{text:p}}}if(p&&Array.isArray(p.content)){const t=p.content.map(c=>c.text||'').join('');try{return Object.assign({},p,JSON.parse(t))}catch(e){return Object.assign({},p,{text:t})}}return p||{}}
+function findVideoUrl(o){const s=JSON.stringify(o);const m=s.match(/https:\/\/[^"\s\\]+?\.(?:mp4|webm|mov)(?:\?[^"\s\\]*)?/i);return m?m[0]:null}
+function falFailed(o){const s=JSON.stringify(o).toLowerCase();return /"status":"(failed|error|cancelled)"/.test(s)||/"outcome":"(failed|error|cancelled)"/.test(s)}
+function falErrText(e){const c=e&&(e.code||e.name)||'',m=e&&e.message||String(e);return c==='server_not_connected'||/not.?connected/i.test(m)?'The fal connector is not connected for you. Turn on the fal connector in claude.ai settings, then try again.':/denied|consent|not_granted/i.test(c+m)?'Permission to use fal was not given. Press Export again and allow it.':/billing|balance|credit/i.test(m)?'Your fal account needs more balance. Top up on fal, then try again.':'fal error: '+m.slice(0,240)}
+async function falState(){const el=$('falState');if(!el)return;const m=await getMcp();el.textContent=m?'● Connected to your fal account (owner test mode)':'○ fal not connected in this view. The real AI scene runs when the owner opens this on claude.ai with the fal connector on. You still see the preview here.';el.className='falst '+(m?'ok':'off')}
+async function falExport(need){const out=$('outmsg'),m=await getMcp();
+ if(!m){out.innerHTML='fal is not connected here, so the real AI scene cannot run. Open this prototype on claude.ai, signed in as the owner with the fal connector on. <small>(For customers, our server will call fal in the full version.)</small>';return}
+ if(S.dur>20.2){out.textContent=`The AI scene works on clips up to 20 s for now. This clip is ${fmt(S.dur)}. Trim it and upload again. (Longer clips get split into parts in the full version.)`;return}
+ if(S.file.size>45e6){out.textContent='Please use a file under 45 MB for now (this one is '+(S.file.size/1e6).toFixed(0)+' MB).';return}
+ const short=Math.min(S.vw,S.vh),res=short>=1000?'1080p':short>=700?'720p':'480p',frames=Math.min(481,Math.max(9,Math.round(S.dur*24/8)*8+1)),prompt=($('xScene').value.trim()||'The same scene, extended naturally to the left and right, same place, same light, same camera, realistic.');
+ $('exp').disabled=true;$('go').disabled=true;const t0=Date.now(),tick=s=>out.textContent=`${s} (${Math.round((Date.now()-t0)/1000)} s). Keep this tab open.`;
+ try{tick('Sending your video to fal');
+  const data=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=()=>no(fr.error);fr.readAsDataURL(S.file)});
+  const key='framely-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+  const sub=asObj((await m.callTool(FAL_SRV,'submit_jobs',{requests:[{index:0,endpoint_id:FAL_EP,input:{prompt,video_url:data,aspect_ratio:'16:9',output_resolution:res,num_frames:frames,frames_per_second:24,source_scale:1,video_strength:1},submission_key:key}],user_intent:'Framely Smart Reframe: turn my vertical video into horizontal 16:9, same quality as the upload'})).payload);
+  const job=deepFind(sub,o=>typeof o.request_id==='string');
+  if(!job){out.textContent='fal did not accept the job: '+JSON.stringify(sub).slice(0,240);return}
+  const handle={index:0,endpoint_id:job.endpoint_id||FAL_EP,request_id:job.request_id};if(job.status_url)handle.status_url=job.status_url;if(job.response_url)handle.response_url=job.response_url;
+  let url=findVideoUrl(sub);
+  while(!url){if(Date.now()-t0>25*60e3){out.textContent='fal is taking longer than 25 minutes. The job is still saved on fal (id '+handle.request_id+').';return}
+   tick('AI is painting the new scene on fal · usually 1 to 4 minutes');
+   const w=asObj((await m.callTool(FAL_SRV,'wait_for_jobs',{jobs:[handle],timeout_seconds:40})).payload);url=findVideoUrl(w);
+   if(!url&&falFailed(w)){out.textContent='fal could not make this video: '+JSON.stringify(w).slice(0,240);return}
+   if(!url)await new Promise(r=>setTimeout(r,4000))}
+  setCredits(credits()-need,'use',`Smart Reframe · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(S.dur)} · AI scene (fal) ${res}`,{tool:'Smart Reframe',model:'ltx'});addFalUsage(S.dur*FAL.s720);updateCost();
+  if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:S.dur,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
+  const safe=/^https:\/\//.test(url)?url:'';
+  out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}, same quality as your upload). ${need.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br><a class="btn primary" style="color:#fff;margin-top:10px" href="${esc(safe)}" target="_blank" rel="noopener">▶ Open / download the video</a><br><small class="status">It opens in a new tab. The fal link stays live for a few days, so download it.</small>`;
+ }catch(e){out.textContent=falErrText(e)}finally{$('exp').disabled=false;$('go').disabled=false}}
+
+$('exp').onclick=async()=>{
+ $('out').hidden=false;
+ if(!window.MediaRecorder||!cv.captureStream){$('outmsg').textContent='This browser cannot export video.';return}
+ if(!S.segs.some(s=>s.on)){$('outmsg').textContent='Turn on at least one segment first.';return}
+ if(admCfg().sw.maint){$('outmsg').textContent='Framely is under maintenance for a few minutes. Exports are paused; please try again soon.';return}
+ const need=jobCredits(),have=credits(),falUsd=(aiFill()&&rateNow()>=CR.ltx720)?outLen()*FAL.s720:0;
+ if(aiFill()&&rateNow()>=CR.ltx720){if(outLen()>plan().ai){$('outmsg').innerHTML=`On the ${plan().n} plan, AI clips can be up to ${plan().ai/60} min. <a href="#plans">Upgrade</a> for longer clips. This one is ${fmt(outLen())}; turn off some segments first.`;return}}
+ if(need>have){$('outmsg').innerHTML=`Not enough credits: this export needs <b>${need.toLocaleString('en-IN')}</b>, you have <b>${have.toLocaleString('en-IN')}</b>. <a href="#plans">Buy credits</a>`;return}
+ if(tool==='reframe'&&aiScene()&&aiFill()){stop();if(HOSTED)hostFal(need);else falExport(need);return}
+ stop();ensureAudio();const expTool=tool;
+ const stream=cv.captureStream(30);if(dest)dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+ const types=['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'],type=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+ const rec=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:Math.round(Math.max(4e6,cv.width*cv.height*30*.12))}:{}),chunks=[];
+ rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ $('exp').disabled=true;$('go').disabled=true;$('outmsg').textContent='Exporting… (takes as long as the video)';
+ const done=new Promise(r=>rec.onstop=r);rec.start(500);
+ onEnd=()=>{onEnd=null;rec.stop()};await play(S.segs.find(s=>s.on).start);
+ await done;const blob=new Blob(chunks,{type:rec.mimeType||'video/webm'}),ext=(rec.mimeType||'').includes('mp4')?'mp4':'webm';
+ $('outv').src=URL.createObjectURL(blob);$('exp').disabled=false;$('go').disabled=false;
+ setCredits(credits()-need,need?'use':null,`${TOOLS[expTool].name} · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(outLen())} · ${expTool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai'?'AI scene · same quality':S.aspect}`,{tool:TOOLS[expTool].name,model:falUsd?'ltx':expTool==='director'?'claude':expTool==='silence'?'sil':'crop'});if(falUsd)addFalUsage(falUsd);hostSpend(need,`${TOOLS[expTool].name} · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(outLen())}`,TOOLS[expTool].name);updateCost();$('outmsg').textContent=`Ready (${(blob.size/1e6).toFixed(1)} MB, ${ext.toUpperCase()}). ${need?need.toLocaleString('en-IN')+' credits used, '+credits().toLocaleString('en-IN')+' left. ':''}Saved to your dashboard.`;
+ if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:expTool,aspect:S.aspect==='orig'?'Original':S.aspect,orig:S.dur,out:outLen(),date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}meter();
+ const dl=await dlP;$('out').querySelectorAll('#out>button,#out>a.btn').forEach(x=>x.remove());
+ if(dl){const b=document.createElement('button');b.className='btn primary';b.textContent='Download';b.style.marginTop='8px';
+  b.onclick=()=>dl.save({filename:`framely-${expTool}-${S.aspect.replace(':','x')}.${ext}`,data:blob}).catch(()=>{$('outmsg').textContent='Download cancelled.'});$('out').appendChild(b)}
+ else{const a=document.createElement('a');a.className='btn primary';a.textContent='⬇ Download';a.style.cssText='margin-top:8px;color:#fff';a.href=$('outv').src;a.download=`framely-${expTool}-${S.aspect.replace(':','x')}.${ext}`;$('out').appendChild(a)}};
+
+/* ===== Framely hosted mode (Vercel + Supabase). Runs only when /api/config says hosted. ===== */
+let HOSTED=null,sb=null;
+async function hostToken(){const {data}=await sb.auth.getSession();return data.session&&data.session.access_token}
+async function api(path,body){const tok=await hostToken();if(!tok)throw new Error('Please sign in again.');
+ const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body)});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Server error '+r.status));return j}
+async function hostSync(sess){const u=sess.user,mail=(u.email||'').toLowerCase();
+ const {data:p}=await sb.from('profiles').select('*').eq('id',u.id).single();
+ const {data:L}=await sb.from('ledger').select('t,type,cr,note,bal,amt,tool,model').eq('user_id',u.id).order('t',{ascending:true}).limit(300);
+ const name=(p&&p.name)||(u.user_metadata&&(u.user_metadata.full_name||u.user_metadata.name))||mail.split('@')[0];
+ const prov=(u.app_metadata&&u.app_metadata.provider)==='google'?'Google':'Email';
+ const acc=store.get('aid.accounts',{});acc[mail]=Object.assign({hp:''},acc[mail],{name,provider:prov});store.set('aid.accounts',acc);
+ store.set(ukey('aid.credits',mail),p?p.credits:0);
+ store.set(ukey('aid.ledger',mail),(L||[]).map(l=>({t:new Date(l.t).getTime(),type:l.type,cr:l.cr,note:l.note,bal:l.bal,amt:l.amt==null?undefined:+l.amt,tool:l.tool||undefined,model:l.model||undefined})));
+ if(p&&p.plan&&p.plan!=='free')store.set(ukey('aid.plan',mail),p.plan);else store.set(ukey('aid.plan',mail),null);
+ if(p&&p.paused){await sb.auth.signOut();store.set('aid.user',null);return 'paused'}
+ store.set('aid.user',{name,email:mail,provider:prov});return 'ok'}
+async function hostInit(){
+ try{const r=await fetch('/api/config');if(!r.ok)return;const c=await r.json();if(!c.hosted||!c.supabaseUrl)return;HOSTED=c}catch(e){return}
+ await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)}).catch(()=>{});
+ if(!window.supabase){HOSTED=null;return}
+ sb=window.supabase.createClient(HOSTED.supabaseUrl,HOSTED.supabaseAnonKey,{auth:{flowType:'pkce',persistSession:true,detectSessionInUrl:true}});
+ const {data}=await sb.auth.getSession();
+ if(data.session){const st=await hostSync(data.session);if(st==='paused'){location.hash='#login';setTimeout(()=>$('aErr').textContent='This account is paused. Please contact Framely support.',50)}}
+ else store.set('aid.user',null);
+ if(/[?&]code=/.test(location.search))history.replaceState(null,'',location.pathname+(user()?'#home':'#login'));
+ // Email + password through Supabase Auth
+ $('aForm').onsubmit=async e=>{e.preventDefault();const mail=$('aMail').value.trim().toLowerCase(),pw=$('aPass').value,err=$('aErr');err.textContent='';
+  if(!okMail(mail)){err.textContent='Enter a valid email address.';return}if(pw.length<6){err.textContent='Password must be at least 6 characters.';return}
+  if(aMode==='up'&&!admCfg().sw.signup){err.textContent='New sign-ups are paused right now.';return}
+  $('aSubmit').disabled=true;
+  try{let res;
+   if(aMode==='up'){const name=$('aName').value.trim()||mail.split('@')[0];res=await sb.auth.signUp({email:mail,password:pw,options:{data:{name},emailRedirectTo:location.origin}});
+    if(res.error)throw res.error;if(!res.data.session){err.style.color='#7bd88f';err.textContent='Account created. Check your email and tap the confirm link, then sign in here.';return}}
+   else{res=await sb.auth.signInWithPassword({email:mail,password:pw});if(res.error)throw res.error}
+   const st=await hostSync(res.data.session);if(st==='paused'){err.textContent='This account is paused. Please contact Framely support.';return}
+   const u=user();if(!prefs.name){prefs.name=u.name;store.set('aid.prefs',prefs)}loadPrefs();location.hash='#home';route()
+  }catch(x){const m=String(x.message||x);err.style.color='';err.textContent=/invalid login/i.test(m)?'Wrong email or password. Try again.':/already registered/i.test(m)?'An account with this email already exists. Sign in instead.':/not confirmed/i.test(m)?'Please confirm your email first (check your inbox).':m}
+  finally{$('aSubmit').disabled=false}};
+ // Real Google sign-in
+ $('gBtn').onclick=async()=>{const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)$('aErr').textContent='Google sign-in is not switched on yet: '+error.message};
+ $('logout').onclick=$('logout2').onclick=async e=>{if(e)e.preventDefault();try{await sb.auth.signOut()}catch(x){}logout()};
+ // Payments are not live yet: plans and top-ups only show a note
+ $('plansGrid').onclick=e=>{if(e.target.closest('[data-plan]'))$('upMsg').textContent='Online payment (UPI / cards via Razorpay) is coming soon. For now, message the Framely team to get a plan or credits.'};
+ $('extra').onclick=e=>{if(e.target.closest('[data-extra]'))$('upMsg').textContent='Top-ups by UPI are coming soon. For now, message the Framely team for extra credits.'};
+ if(window.MutationObserver)new MutationObserver(()=>{if(hqSec==='users'&&!$('usTbl').dataset.live)hostUsers()}).observe($('usTbl'),{childList:true});
+}
+// Credits for quick tools (no AI) are also taken on the server, so the balance stays the same on every device.
+function hostSpend(need,note,tool){if(!HOSTED||!need)return;api('credits',{action:'spend',amount:need,note,tool}).then(j=>{if(typeof j.balance==='number'){store.set(ukey('aid.credits'),j.balance);meter()}}).catch(()=>{})}
+// AI scene (vertical to horizontal) through our server. The fal key never reaches the browser.
+async function hostFal(need){const out=$('outmsg');
+ if(S.dur>20.2){out.textContent=`The AI scene works on clips up to 20 s for now. This clip is ${fmt(S.dur)}. Trim it and upload again.`;return}
+ if(S.file.size>200e6){out.textContent='Please use a file under 200 MB.';return}
+ const short=Math.min(S.vw,S.vh),res=short>=1000?'1080p':short>=700?'720p':'480p',prompt=$('xScene').value.trim();
+ $('exp').disabled=true;$('go').disabled=true;const t0=Date.now(),tick=s=>out.textContent=`${s} (${Math.round((Date.now()-t0)/1000)} s). Keep this tab open.`;
+ try{tick('Uploading your video');
+  const up=await api('fal',{action:'upload',name:S.file.name||'video.mp4',type:S.file.type||'video/mp4'});
+  const put=await fetch(up.upload_url,{method:'PUT',headers:{'Content-Type':S.file.type||'video/mp4'},body:S.file});if(!put.ok)throw new Error('Upload failed ('+put.status+'). Try again.');
+  tick('Starting the AI');
+  const sub=await api('fal',{action:'submit',video_url:up.file_url,seconds:S.dur,prompt,resolution:res});
+  store.set(ukey('aid.credits'),sub.balance);meter();
+  let st;while(true){if(Date.now()-t0>25*60e3){out.textContent='The AI is taking longer than 25 minutes. Check your dashboard later.';return}
+   await new Promise(r=>setTimeout(r,5000));st=await api('fal',{action:'status',request_id:sub.request_id});
+   if(st.status==='done'||st.status==='failed')break;tick(st.status==='running'?'AI is painting the new scene · usually 1 to 4 minutes':'Waiting in the AI queue'+(st.position!=null?' · position '+st.position:''))}
+  const {data}=await sb.auth.getSession();if(data.session)await hostSync(data.session);meter();updateCost();
+  if(st.status==='failed'){out.textContent=st.error||'The AI could not make this video. Your credits were refunded.';return}
+  if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:S.dur,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
+  const safe=/^https:\/\//.test(st.video_url)?st.video_url:'';
+  $('outv').src=safe;
+  out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}, same quality as your upload). ${sub.credits.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br><a class="btn primary" style="color:#fff;margin-top:10px" href="${esc(safe)}" target="_blank" rel="noopener" download>⬇ Download the video</a><br><small class="status">Download it soon. The link stays live for a few days.</small>`;
+ }catch(e){out.textContent=String(e.message||e)}finally{$('exp').disabled=false;$('go').disabled=false}}
+// HQ customers from the real database (owner email only)
+async function hostUsers(){const t=$('usTbl');t.dataset.live='1';
+ try{const {users}=await api('admin',{action:'users'});const q=($('usQ').value||'').toLowerCase();const L=users.filter(u=>!q||(u.name||'').toLowerCase().includes(q)||(u.email||'').includes(q));
+  t.innerHTML='<thead><tr><th>Customer (live)</th><th>Plan</th><th>Credits left</th><th>Joined</th><th>Actions</th></tr></thead><tbody>'+(L.map(u=>`<tr class="${u.paused?'sus':''}"><td><b>${esc(u.name||'')}</b>${u.paused?' <span class="pill crit">paused</span>':''}<br><small class="hqmute">${esc(u.email||'')}</small></td><td><select data-lplan="${esc(u.email)}">${['free','basic','pro','ultra'].map(p=>`<option value="${p}" ${u.plan===p?'selected':''}>${p[0].toUpperCase()+p.slice(1)}</option>`).join('')}</select></td><td><b>${(u.credits||0).toLocaleString('en-IN')}</b></td><td>${dmy(new Date(u.created_at).getTime())}</td><td><button class="hqbtn sm" data-lgift="${esc(u.email)}">+100 credits</button> <button class="hqbtn sm" data-lpause="${esc(u.email)}" data-v="${u.paused?0:1}">${u.paused?'Unpause':'Pause'}</button></td></tr>`).join('')||'<tr><td>No customers yet.</td></tr>')+'</tbody>'}
+ catch(e){t.innerHTML=`<tbody><tr><td>Live customers need you signed in to the app with the owner email. (${esc(String(e.message||e))})</td></tr></tbody>`}
+ finally{setTimeout(()=>{delete t.dataset.live},0)}}
+document.addEventListener('click',async e=>{if(!HOSTED)return;const g=e.target.closest('[data-lgift]'),p=e.target.closest('[data-lpause]');
+ if(g){e.stopPropagation();await api('admin',{action:'grant',email:g.dataset.lgift,credits:100}).catch(x=>alertHQ(x));hostUsers()}
+ if(p){e.stopPropagation();await api('admin',{action:'pause',email:p.dataset.lpause,paused:p.dataset.v==='1'}).catch(x=>alertHQ(x));hostUsers()}},true);
+document.addEventListener('change',async e=>{if(!HOSTED)return;const s=e.target.closest('[data-lplan]');if(s){e.stopPropagation();await api('admin',{action:'plan',email:s.dataset.lplan,plan:s.value}).catch(x=>alertHQ(x));hostUsers()}},true);
+function alertHQ(x){const t=$('usTbl');t.insertAdjacentHTML('beforebegin',`<p class="hqmute small">${esc(String(x.message||x))}</p>`)}
+
+(async()=>{await hostInit().catch(e=>console.warn('hosted init',e));silenceLabels();loadPrefs();route();if(!HOSTED)falState();else{const el=$('falState');if(el){el.textContent='● AI ready · runs on Framely servers';el.className='falst ok'}}})();
+}
+</script>
+</body>
+</html>

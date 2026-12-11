@@ -1,0 +1,51 @@
+import { send, readJson, getUser, rpc, db, falAuth, FAL_EP, RATE_AI } from './_lib.js';
+// One endpoint, three steps: upload (signed URL), submit (charges credits), status (refunds on failure).
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
+  const user = await getUser(req);
+  if (!user) return send(res, 401, { error: 'Please sign in again.' });
+  const b = await readJson(req);
+  try {
+    const prof = (await db(`profiles?id=eq.${user.id}&select=paused`))[0];
+    if (!prof || prof.paused) return send(res, 403, { error: 'This account is paused. Please contact Framely support.' });
+    if (b.action === 'upload') {
+      const name = String(b.name || 'video.mp4').replace(/[^\w.\-]/g, '_').slice(0, 80), type = /^video\//.test(b.type) ? b.type : 'video/mp4';
+      const r = await fetch('https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3', { method: 'POST', headers: falAuth(), body: JSON.stringify({ file_name: name, content_type: type }) });
+      if (!r.ok) return send(res, 502, { error: 'fal upload could not start: ' + (await r.text()).slice(0, 200) });
+      const j = await r.json(); return send(res, 200, { upload_url: j.upload_url, file_url: j.file_url });
+    }
+    if (b.action === 'submit') {
+      const seconds = Math.max(1, Math.min(20, Number(b.seconds) || 0));
+      const url = String(b.video_url || '');
+      if (!/^https:\/\/[\w.-]*fal\.media\//.test(url)) return send(res, 400, { error: 'Upload the video first.' });
+      const credits = Math.ceil(seconds * RATE_AI);
+      const res2 = ['480p', '720p', '1080p'].includes(b.resolution) ? b.resolution : '720p';
+      const prompt = String(b.prompt || '').slice(0, 600) || 'The same scene, extended naturally to the left and right, same place, same light, same camera, realistic.';
+      const frames = Math.min(481, Math.max(9, Math.round(seconds * 24 / 8) * 8 + 1));
+      let bal;
+      try { bal = await rpc('spend_credits', { uid: user.id, amount: credits, note: `Smart Reframe · AI scene · ${seconds.toFixed(1)} s · ${res2}`, tool: 'Smart Reframe', model: 'ltx' }); }
+      catch (e) { return send(res, 402, { error: e.message === 'not_enough_credits' ? `Not enough credits: this needs ${credits}.` : e.message }); }
+      const q = await fetch('https://queue.fal.run/' + FAL_EP, { method: 'POST', headers: falAuth(), body: JSON.stringify({ prompt, video_url: url, aspect_ratio: '16:9', output_resolution: res2, num_frames: frames, frames_per_second: 24, source_scale: 1, video_strength: 1 }) });
+      if (!q.ok) { await rpc('spend_credits', { uid: user.id, amount: -credits, note: 'Refund · fal did not accept the job', tool: 'Smart Reframe', model: 'ltx' }); return send(res, 502, { error: 'fal did not accept the job: ' + (await q.text()).slice(0, 200) }); }
+      const j = await q.json();
+      await db('jobs', { method: 'POST', body: JSON.stringify({ user_id: user.id, request_id: j.request_id, endpoint: FAL_EP, credits, seconds, status: 'queued' }) });
+      return send(res, 200, { request_id: j.request_id, credits, balance: bal });
+    }
+    if (b.action === 'status') {
+      const rows = await db(`jobs?request_id=eq.${encodeURIComponent(b.request_id || '')}&user_id=eq.${user.id}&select=*`);
+      const job = rows && rows[0]; if (!job) return send(res, 404, { error: 'Job not found.' });
+      if (job.status === 'done') return send(res, 200, { status: 'done', video_url: job.video_url });
+      const base = 'https://queue.fal.run/' + FAL_EP.split('/').slice(0, 2).join('/') + '/requests/' + job.request_id;
+      const s = await fetch(base + '/status', { headers: falAuth() }); const sj = s.ok ? await s.json() : { status: 'UNKNOWN' };
+      if (sj.status === 'COMPLETED') {
+        const r = await fetch(base, { headers: falAuth() }); const rj = await r.json().catch(() => ({}));
+        const v = rj && rj.video && rj.video.url;
+        if (v) { await db(`jobs?id=eq.${job.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done', video_url: v }) }); return send(res, 200, { status: 'done', video_url: v }); }
+        if (!job.refunded) { await rpc('spend_credits', { uid: user.id, amount: -job.credits, note: 'Refund · AI job failed', tool: 'Smart Reframe', model: 'ltx' }); await db(`jobs?id=eq.${job.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'failed', refunded: true }) }); }
+        return send(res, 200, { status: 'failed', error: 'fal could not make this video. Your credits were refunded.' });
+      }
+      return send(res, 200, { status: sj.status === 'IN_PROGRESS' ? 'running' : 'queued', position: sj.queue_position ?? null });
+    }
+    return send(res, 400, { error: 'Unknown action' });
+  } catch (e) { return send(res, 500, { error: String(e.message || e).slice(0, 300) }); }
+}
