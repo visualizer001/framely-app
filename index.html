@@ -352,6 +352,24 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
 .head{position:absolute;top:-62px;bottom:0;width:2px;background:#fff;box-shadow:0 0 10px #fff;pointer-events:none}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:12px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.busy{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,8,12,.86);backdrop-filter:blur(6px);text-align:center;padding:24px}
+.busy[hidden]{display:none}
+.busy .ring{width:64px;height:64px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 25%,#ffb000,#ff5a1f,#ff1f4b);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 0);animation:bspin 1s linear infinite}
+.busy.done .ring{animation:none;background:#2fbf71;-webkit-mask:none;mask:none;display:grid;place-items:center}
+.busy.done .ring::after{content:'✓';color:#fff;font:700 30px/64px system-ui}
+.busy.bad .ring{animation:none;background:#ff3b4b;-webkit-mask:none;mask:none}
+.busy.bad .ring::after{content:'!';color:#fff;font:700 30px/64px system-ui}
+.busy h4{margin:0;font-size:18px}.busy .bt{font:600 28px/1 ui-monospace,monospace;color:#ffb000}
+.busy .bmsg{margin:0;max-width:420px;color:#cfcfd6;font-size:14px}
+.busy ol{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.busy li{font-size:12px;padding:5px 10px;border-radius:99px;background:#ffffff10;color:#8a8a96}
+.busy li.on{background:#ff5a1f;color:#fff}.busy li.ok{background:#2fbf7133;color:#7bd88f}
+.busy .bar{width:min(360px,80%);height:6px;border-radius:9px;background:#ffffff14;overflow:hidden}
+.busy .bar i{display:block;height:100%;width:40%;border-radius:9px;background:linear-gradient(90deg,#ffb000,#ff1f4b);animation:bslide 1.4s ease-in-out infinite}
+.busy.done .bar,.busy.bad .bar{display:none}
+@media(max-width:560px){.busy{gap:8px;padding:12px}.busy .ring{width:40px;height:40px}.busy.done .ring::after,.busy.bad .ring::after{font-size:20px;line-height:40px}.busy .bt{font-size:20px}.busy h4{font-size:16px}.busy .bmsg{font-size:12px}}
+@keyframes bspin{to{transform:rotate(360deg)}}@keyframes bslide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+#outv:not([src]),#outv[src=""]{display:none}
 .out{margin-top:10px}
 .out video{width:100%;max-height:300px;background:#000;border-radius:10px}
 @media(max-width:1180px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.studio{grid-template-columns:minmax(0,1fr)}.panel{position:static}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -752,6 +770,7 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
         <div class="stage" id="stage">
           <span class="badge" id="badge" hidden></span>
           <canvas id="cv" width="540" height="960" hidden></canvas>
+          <div class="busy" id="busy" hidden role="status" aria-live="polite"><div class="ring"></div><h4 id="bTitle">Making your AI video</h4><div class="bt" id="bTime">0:00</div><ol id="bSteps"><li>Upload</li><li>In queue</li><li>AI painting</li><li>Ready</li></ol><div class="bar"><i></i></div><p class="bmsg" id="bMsg">Keep this tab open.</p><div id="bAct"></div></div>
           <div class="drop" id="drop"><div class="empty"><b id="dropT">Your output shows here</b><span id="dropS">Upload a video on the left (or drop it here). The finished result plays in this big window.</span></div></div>
         </div>
         <div class="controls">
@@ -1205,7 +1224,7 @@ $('file').onchange=e=>{const f=e.target.files[0];if(f)load(f);e.target.value=''}
 const tv=$('thumbv');tv.addEventListener('timeupdate',()=>{if(tv.currentTime>Math.min(4,(tv.duration||4)-.1))tv.currentTime=0});
 
 const VIDS={};
-function resetStage(){stop();if(S.url)URL.revokeObjectURL(S.url);S.frames.forEach(x=>URL.revokeObjectURL(x.url));
+function resetStage(){stop();if(!bIv)$('busy').hidden=true;if(S.url)URL.revokeObjectURL(S.url);S.frames.forEach(x=>URL.revokeObjectURL(x.url));
  Object.assign(S,{owner:'',file:null,url:'',dur:0,vw:0,vh:0,rms:[],sil:[],frames:[],segs:[],ovs:[],people:[],path:[],scene:''});
  v.removeAttribute('src');v.load();tv.removeAttribute('src');tv.load();$('upEmpty').hidden=false;$('upFull').hidden=true;$('drop').hidden=false;cv.hidden=true;$('out').hidden=true;
  $('thumbs').innerHTML='';$('segs').innerHTML='';$('ovs').innerHTML='';$('fOrig').textContent='–';['go','play','exp'].forEach(i=>$(i).disabled=true);$('credLine').textContent='';$('xScene').value=''}
@@ -1417,33 +1436,39 @@ let mcpP=null;const getMcp=()=>mcpP||(mcpP=cap('mcp'));
 function deepFind(o,fn,seen=new Set()){if(o&&typeof o==='object'){if(seen.has(o))return null;seen.add(o);if(fn(o))return o;for(const k in o){const r=deepFind(o[k],fn,seen);if(r)return r}}return null}
 function asObj(p){if(typeof p==='string'){try{return JSON.parse(p)}catch(e){return{text:p}}}if(p&&Array.isArray(p.content)){const t=p.content.map(c=>c.text||'').join('');try{return Object.assign({},p,JSON.parse(t))}catch(e){return Object.assign({},p,{text:t})}}return p||{}}
 function findVideoUrl(o){const s=JSON.stringify(o);const m=s.match(/https:\/\/[^"\s\\]+?\.(?:mp4|webm|mov)(?:\?[^"\s\\]*)?/i);return m?m[0]:null}
+let bT0=0,bIv=0;
+function busy(title,step,msg){const b=$('busy');b.hidden=false;b.className='busy';$('bAct').innerHTML='';if(!bIv){bT0=Date.now();try{$('stage').scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}bIv=setInterval(()=>{const s=Math.round((Date.now()-bT0)/1000);$('bTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500)}
+ $('bTitle').textContent=title;[...$('bSteps').children].forEach((li,i)=>li.className=i<step?'ok':i===step?'on':'');$('bMsg').textContent=msg||'Keep this tab open.'}
+function busyEnd(ok,title,msg,html){clearInterval(bIv);bIv=0;const b=$('busy');b.hidden=false;b.className='busy '+(ok?'done':'bad');$('bTitle').textContent=title;$('bMsg').textContent=msg||'';$('bAct').innerHTML=(html||'')+'<button class="btn" id="bClose" style="margin-top:8px">Close</button>';if(ok)[...$('bSteps').children].forEach(li=>li.className='ok');$('bClose').onclick=()=>{b.hidden=true}}
 function falFailed(o){const s=JSON.stringify(o).toLowerCase();return /"status":"(failed|error|cancelled)"/.test(s)||/"outcome":"(failed|error|cancelled)"/.test(s)}
 function falErrText(e){const c=e&&(e.code||e.name)||'',m=e&&e.message||String(e);return c==='server_not_connected'||/not.?connected/i.test(m)?'The fal connector is not connected for you. Turn on the fal connector in claude.ai settings, then try again.':/denied|consent|not_granted/i.test(c+m)?'Permission to use fal was not given. Press Export again and allow it.':/billing|balance|credit/i.test(m)?'Your fal account needs more balance. Top up on fal, then try again.':'fal error: '+m.slice(0,240)}
 async function falState(){const el=$('falState');if(!el)return;const m=await getMcp();el.textContent=m?'● Connected to your fal account (owner test mode)':'○ fal not connected in this view. The real AI scene runs when the owner opens this on claude.ai with the fal connector on. You still see the preview here.';el.className='falst '+(m?'ok':'off')}
-async function falExport(need){const out=$('outmsg'),m=await getMcp();
- if(!m){out.innerHTML='fal is not connected here, so the real AI scene cannot run. Open this prototype on claude.ai, signed in as the owner with the fal connector on. <small>(For customers, our server will call fal in the full version.)</small>';return}
- if(S.dur>20.2){out.textContent=`The AI scene works on clips up to 20 s for now. This clip is ${fmt(S.dur)}. Trim it and upload again. (Longer clips get split into parts in the full version.)`;return}
- if(S.file.size>45e6){out.textContent='Please use a file under 45 MB for now (this one is '+(S.file.size/1e6).toFixed(0)+' MB).';return}
+async function falExport(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=m;busyEnd(false,t,m)};
+ busy('Connecting to fal',0,'Checking your fal connector…');const m=await getMcp();
+ if(!m){fail('fal is not connected','fal is not connected here, so the real AI scene cannot run. Open this on claude.ai as the owner with the fal connector on.');return}
+ if(S.dur>20.2){fail('Clip is too long',`The AI scene works on clips up to 20 s for now. This clip is ${fmt(S.dur)}. Trim it and upload again.`);return}
+ if(S.file.size>45e6){fail('File is too big','Please use a file under 45 MB for now (this one is '+(S.file.size/1e6).toFixed(0)+' MB).');return}
  const short=Math.min(S.vw,S.vh),res=short>=1000?'1080p':short>=700?'720p':'480p',frames=Math.min(481,Math.max(9,Math.round(S.dur*24/8)*8+1)),prompt=($('xScene').value.trim()||'The same scene, extended naturally to the left and right, same place, same light, same camera, realistic.');
- $('exp').disabled=true;$('go').disabled=true;const t0=Date.now(),tick=s=>out.textContent=`${s} (${Math.round((Date.now()-t0)/1000)} s). Keep this tab open.`;
- try{tick('Sending your video to fal');
+ $('exp').disabled=true;$('go').disabled=true;const t0=Date.now(),say=(t,st,msg)=>{busy(t,st,msg);out.textContent=`${t} (${Math.round((Date.now()-t0)/1000)} s). Keep this tab open.`};
+ try{say('Uploading your video',0,`Sending ${(S.file.size/1e6).toFixed(1)} MB to fal. If a permission box appears, press Allow.`);
   const data=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=()=>no(fr.error);fr.readAsDataURL(S.file)});
   const key='framely-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
   const sub=asObj((await m.callTool(FAL_SRV,'submit_jobs',{requests:[{index:0,endpoint_id:FAL_EP,input:{prompt,video_url:data,aspect_ratio:'16:9',output_resolution:res,num_frames:frames,frames_per_second:24,source_scale:1,video_strength:1},submission_key:key}],user_intent:'Framely Smart Reframe: turn my vertical video into horizontal 16:9, same quality as the upload'})).payload);
   const job=deepFind(sub,o=>typeof o.request_id==='string');
-  if(!job){out.textContent='fal did not accept the job: '+JSON.stringify(sub).slice(0,240);return}
+  if(!job){fail('fal did not accept the job',JSON.stringify(sub).slice(0,240));return}
   const handle={index:0,endpoint_id:job.endpoint_id||FAL_EP,request_id:job.request_id};if(job.status_url)handle.status_url=job.status_url;if(job.response_url)handle.response_url=job.response_url;
-  let url=findVideoUrl(sub);
-  while(!url){if(Date.now()-t0>25*60e3){out.textContent='fal is taking longer than 25 minutes. The job is still saved on fal (id '+handle.request_id+').';return}
-   tick('AI is painting the new scene on fal · usually 1 to 4 minutes');
+  let url=findVideoUrl(sub),n=0;
+  while(!url){if(Date.now()-t0>25*60e3){fail('Still running on fal','fal is taking longer than 25 minutes. The job is saved on fal (id '+handle.request_id+').');return}
+   say(n?'AI is painting the new scene':'Waiting for fal',n?2:1,`${res} · ${fmt(S.dur)} clip · usually 1 to 4 minutes. Keep this tab open.`);n++;
    const w=asObj((await m.callTool(FAL_SRV,'wait_for_jobs',{jobs:[handle],timeout_seconds:40})).payload);url=findVideoUrl(w);
-   if(!url&&falFailed(w)){out.textContent='fal could not make this video: '+JSON.stringify(w).slice(0,240);return}
+   if(!url&&falFailed(w)){fail('fal could not make this video',JSON.stringify(w).slice(0,240));return}
    if(!url)await new Promise(r=>setTimeout(r,4000))}
   setCredits(credits()-need,'use',`Smart Reframe · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(S.dur)} · AI scene (fal) ${res}`,{tool:'Smart Reframe',model:'ltx'});addFalUsage(S.dur*FAL.s720);updateCost();
   if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:S.dur,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
-  const safe=/^https:\/\//.test(url)?url:'';
-  out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}, same quality as your upload). ${need.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br><a class="btn primary" style="color:#fff;margin-top:10px" href="${esc(safe)}" target="_blank" rel="noopener">▶ Open / download the video</a><br><small class="status">It opens in a new tab. The fal link stays live for a few days, so download it.</small>`;
- }catch(e){out.textContent=falErrText(e)}finally{$('exp').disabled=false;$('go').disabled=false}}
+  const safe=/^https:\/\//.test(url)?url:'',link=`<a class="btn primary" style="color:#fff" href="${esc(safe)}" target="_blank" rel="noopener">▶ Open / download the video</a>`;
+  out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}). ${need.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br>${link}`;
+  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · took ${Math.round((Date.now()-t0)/1000)} s. It opens in a new tab; download it, the link stays live for a few days.`,link+'<br>');
+ }catch(e){fail('Something went wrong',falErrText(e))}finally{$('exp').disabled=false;$('go').disabled=false}}
 
 $('exp').onclick=async()=>{
  $('out').hidden=false;
@@ -1521,27 +1546,29 @@ async function hostInit(){
 // Credits for quick tools (no AI) are also taken on the server, so the balance stays the same on every device.
 function hostSpend(need,note,tool){if(!HOSTED||!need)return;api('credits',{action:'spend',amount:need,note,tool}).then(j=>{if(typeof j.balance==='number'){store.set(ukey('aid.credits'),j.balance);meter()}}).catch(()=>{})}
 // AI scene (vertical to horizontal) through our server. The fal key never reaches the browser.
-async function hostFal(need){const out=$('outmsg');
- if(S.dur>20.2){out.textContent=`The AI scene works on clips up to 20 s for now. This clip is ${fmt(S.dur)}. Trim it and upload again.`;return}
- if(S.file.size>200e6){out.textContent='Please use a file under 200 MB.';return}
+async function hostFal(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=m;busyEnd(false,t,m)};
+ if(S.dur>20.2){fail('Clip is too long',`The AI scene works on clips up to 20 s for now. This clip is ${fmt(S.dur)}. Trim it and upload again.`);return}
+ if(S.file.size>200e6){fail('File is too big','Please use a file under 200 MB.');return}
  const short=Math.min(S.vw,S.vh),res=short>=1000?'1080p':short>=700?'720p':'480p',prompt=$('xScene').value.trim();
- $('exp').disabled=true;$('go').disabled=true;const t0=Date.now(),tick=s=>out.textContent=`${s} (${Math.round((Date.now()-t0)/1000)} s). Keep this tab open.`;
- try{tick('Uploading your video');
+ $('exp').disabled=true;$('go').disabled=true;const t0=Date.now(),say=(t,st,msg)=>{busy(t,st,msg);out.textContent=`${t} (${Math.round((Date.now()-t0)/1000)} s). Keep this tab open.`};
+ try{say('Uploading your video',0,`Sending ${(S.file.size/1e6).toFixed(1)} MB. Keep this tab open.`);
   const up=await api('fal',{action:'upload',name:S.file.name||'video.mp4',type:S.file.type||'video/mp4'});
   const put=await fetch(up.upload_url,{method:'PUT',headers:{'Content-Type':S.file.type||'video/mp4'},body:S.file});if(!put.ok)throw new Error('Upload failed ('+put.status+'). Try again.');
-  tick('Starting the AI');
+  say('Starting the AI',1,'Taking credits and sending the job.');
   const sub=await api('fal',{action:'submit',video_url:up.file_url,seconds:S.dur,prompt,resolution:res});
   store.set(ukey('aid.credits'),sub.balance);meter();
-  let st;while(true){if(Date.now()-t0>25*60e3){out.textContent='The AI is taking longer than 25 minutes. Check your dashboard later.';return}
+  let st;while(true){if(Date.now()-t0>25*60e3){fail('Still running','The AI is taking longer than 25 minutes. Check your dashboard later.');return}
    await new Promise(r=>setTimeout(r,5000));st=await api('fal',{action:'status',request_id:sub.request_id});
-   if(st.status==='done'||st.status==='failed')break;tick(st.status==='running'?'AI is painting the new scene · usually 1 to 4 minutes':'Waiting in the AI queue'+(st.position!=null?' · position '+st.position:''))}
+   if(st.status==='done'||st.status==='failed')break;
+   if(st.status==='running')say('AI is painting the new scene',2,`${res} · ${fmt(S.dur)} clip · usually 1 to 4 minutes.`);else say('Waiting in the AI queue',1,st.position!=null?'Position '+st.position+' in the queue.':'Your job is next.')}
   const {data}=await sb.auth.getSession();if(data.session)await hostSync(data.session);meter();updateCost();
-  if(st.status==='failed'){out.textContent=st.error||'The AI could not make this video. Your credits were refunded.';return}
+  if(st.status==='failed'){fail('The AI could not make this video',st.error||'Your credits were refunded.');return}
   if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:S.dur,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
-  const safe=/^https:\/\//.test(st.video_url)?st.video_url:'';
+  const safe=/^https:\/\//.test(st.video_url)?st.video_url:'',link=`<a class="btn primary" style="color:#fff" href="${esc(safe)}" target="_blank" rel="noopener" download>⬇ Download the video</a>`;
   $('outv').src=safe;
-  out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}, same quality as your upload). ${sub.credits.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br><a class="btn primary" style="color:#fff;margin-top:10px" href="${esc(safe)}" target="_blank" rel="noopener" download>⬇ Download the video</a><br><small class="status">Download it soon. The link stays live for a few days.</small>`;
- }catch(e){out.textContent=String(e.message||e)}finally{$('exp').disabled=false;$('go').disabled=false}}
+  out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}). ${sub.credits.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br>${link}`;
+  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · took ${Math.round((Date.now()-t0)/1000)} s. Watch it below the screen, or download it.`,link+'<br>');
+ }catch(e){fail('Something went wrong',String(e.message||e))}finally{$('exp').disabled=false;$('go').disabled=false}}
 // HQ customers from the real database (owner email only)
 async function hostUsers(){const t=$('usTbl');t.dataset.live='1';
  try{const {users}=await api('admin',{action:'users'});const q=($('usQ').value||'').toLowerCase();const L=users.filter(u=>!q||(u.name||'').toLowerCase().includes(q)||(u.email||'').includes(q));
