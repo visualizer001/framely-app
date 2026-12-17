@@ -775,7 +775,7 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
         </div>
         <div class="controls">
           <button class="btn" id="play" disabled>▶ Preview</button>
-          <button class="btn" id="exp" disabled>Export</button>
+          <button class="btn" id="exp" disabled hidden>Export</button>
           <span class="credline" id="credLine"></span><span class="time" id="time">0:00 / 0:00</span>
         </div>
         <div class="out" id="out" hidden><p class="status" id="outmsg"></p><video id="outv" controls playsinline></video></div>
@@ -1174,7 +1174,7 @@ function enterTool(t){stop();const prev=tool;tool=t;const T=TOOLS[t];
  showGroups();
  $('go').textContent=T.run;$('repT').textContent=T.rep;$('fSafeL').textContent=T.safe;$('sNote').innerHTML=T.note;
  $('mic').hidden=!(t==='director'&&$('mic').dataset.ok);
- $('go').hidden=t==='silence';
+ $('go').hidden=t==='silence';$('exp').hidden=t!=='silence';$('exp').textContent='⬇ Make & download video';
  $('out').hidden=true;
  if(S.dur){S.aspect=toolAspect();S.ovs=[];S.people=[];
    if(t==='silence'){liveSilence()}else{S.sil=detect(.12,.6);S.segs=[{start:0,end:S.dur,reason:'Full video (not run yet)',on:true}];$('summary').textContent='Not run yet. Adjust the settings and press "'+T.run+'".';}
@@ -1281,7 +1281,7 @@ function liveSilence(){const sens=+$('sSens').value,minLen=$('sMin').value/10,pa
 /* ---------- AI run ---------- */
 function goLabel(){if(tool!=='reframe')return;const ai=pill('rDir')==='h'&&pill('xFill')==='ai';$('go').textContent=ai?'✨ Generate':TOOLS.reframe.run}
 document.addEventListener('click',e=>{if(e.target.closest('#rDir,#xFill'))setTimeout(goLabel,0)});window.addEventListener('hashchange',()=>setTimeout(goLabel,50));setTimeout(goLabel,300);
-$('go').onclick=async()=>{const ai=tool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai';await run();if(ai&&!S.busy&&!$('exp').disabled)$('exp').click()};
+$('go').onclick=async()=>{const ai=tool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai';await run();if(!S.busy&&!$('exp').disabled)$('exp').click()};
 async function askAI(ask){const sample=await sampleP;if(!sample)return null;
  let images=[];try{const lim=await sample.limits();if(lim&&lim.images)images=S.frames.map(f=>f.blob)}catch(e){}
  const fr=images.length?`Attached are ${images.length} frames in time order at seconds: ${JSON.stringify(S.frames.map(f=>+f.t.toFixed(2)))}.`:'No frames are attached.';
@@ -1343,7 +1343,7 @@ function apply(pl){
  S.scene=String(pl.scene||'');
  let sum=String(pl.summary||'Done.');if(pl.risk)sum+=` Outpaint difficulty: ${pl.risk}.`;$('summary').textContent=sum;
  S.aspect=toolAspect();buildPath();render();seek(S.segs[0].start);
- status('Done. Press ▶ Preview, then Export.')}
+ status('Done. Your final video is being made.')}
 
 /* ---------- reframe path ---------- */
 const ev=n=>Math.max(2,Math.round(n/2)*2);
@@ -1439,7 +1439,7 @@ function deepFind(o,fn,seen=new Set()){if(o&&typeof o==='object'){if(seen.has(o)
 function asObj(p){if(typeof p==='string'){try{return JSON.parse(p)}catch(e){return{text:p}}}if(p&&Array.isArray(p.content)){const t=p.content.map(c=>c.text||'').join('');try{return Object.assign({},p,JSON.parse(t))}catch(e){return Object.assign({},p,{text:t})}}return p||{}}
 function findVideoUrl(o){const s=JSON.stringify(o);const m=s.match(/https:\/\/[^"\s\\]+?\.(?:mp4|webm|mov)(?:\?[^"\s\\]*)?/i);return m?m[0]:null}
 let bT0=0,bIv=0;
-function busy(title,step,msg){const b=$('busy');b.hidden=false;b.className='busy';$('bAct').innerHTML='';if(!bIv){bT0=Date.now();try{$('stage').scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}bIv=setInterval(()=>{const s=Math.round((Date.now()-bT0)/1000);$('bTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500)}
+function busy(title,step,msg){const b=$('busy');$('bSteps').hidden=step<0;b.hidden=false;b.className='busy';$('bAct').innerHTML='';if(!bIv){bT0=Date.now();try{$('stage').scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}bIv=setInterval(()=>{const s=Math.round((Date.now()-bT0)/1000);$('bTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500)}
  $('bTitle').textContent=title;[...$('bSteps').children].forEach((li,i)=>li.className=i<step?'ok':i===step?'on':'');$('bMsg').textContent=msg||'Keep this tab open.'}
 function busyEnd(ok,title,msg,html){clearInterval(bIv);bIv=0;const b=$('busy');b.hidden=false;b.className='busy '+(ok?'done':'bad');$('bTitle').textContent=title;$('bMsg').textContent=msg||'';$('bAct').innerHTML=(html||'')+'<button class="btn" id="bClose" style="margin-top:8px">Close</button>';if(ok)[...$('bSteps').children].forEach(li=>li.className='ok');$('bClose').onclick=()=>{b.hidden=true}}
 function falFailed(o){const s=JSON.stringify(o).toLowerCase();return /"status":"(failed|error|cancelled)"/.test(s)||/"outcome":"(failed|error|cancelled)"/.test(s)}
@@ -1486,11 +1486,11 @@ $('exp').onclick=async()=>{
  const types=['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'],type=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
  const rec=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:Math.round(Math.max(4e6,cv.width*cv.height*30*.12))}:{}),chunks=[];
  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
- $('exp').disabled=true;$('go').disabled=true;$('outmsg').textContent='Exporting… (takes as long as the video)';
+ $('exp').disabled=true;$('go').disabled=true;$('outmsg').textContent='Making your final video…';busy('Making your final video',-1,`About ${fmt(outLen())}. Keep this tab open.`);
  const done=new Promise(r=>rec.onstop=r);rec.start(500);
  onEnd=()=>{onEnd=null;rec.stop()};await play(S.segs.find(s=>s.on).start);
  await done;const blob=new Blob(chunks,{type:rec.mimeType||'video/webm'}),ext=(rec.mimeType||'').includes('mp4')?'mp4':'webm';
- $('outv').src=URL.createObjectURL(blob);$('exp').disabled=false;$('go').disabled=false;
+ $('outv').src=URL.createObjectURL(blob);busyEnd(true,'Your video is ready','Play it below the screen, or download it.','');$('exp').disabled=false;$('go').disabled=false;
  setCredits(credits()-need,need?'use':null,`${TOOLS[expTool].name} · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(outLen())} · ${expTool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai'?'AI scene · same quality':S.aspect}`,{tool:TOOLS[expTool].name,model:falUsd?'ltx':expTool==='director'?'claude':expTool==='silence'?'sil':'crop'});if(falUsd)addFalUsage(falUsd);hostSpend(need,`${TOOLS[expTool].name} · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(outLen())}`,TOOLS[expTool].name);updateCost();$('outmsg').textContent=`Ready (${(blob.size/1e6).toFixed(1)} MB, ${ext.toUpperCase()}). ${need?need.toLocaleString('en-IN')+' credits used, '+credits().toLocaleString('en-IN')+' left. ':''}Saved to your dashboard.`;
  if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:expTool,aspect:S.aspect==='orig'?'Original':S.aspect,orig:S.dur,out:outLen(),date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}meter();
  const dl=await dlP;$('out').querySelectorAll('#out>button,#out>a.btn').forEach(x=>x.remove());
