@@ -1279,6 +1279,8 @@ function liveSilence(){const sens=+$('sSens').value,minLen=$('sMin').value/10,pa
  $('fSafe').textContent=String(S.sil.length);render();if(!S.playing)draw()}
 
 /* ---------- AI run ---------- */
+function goLabel(){if(tool!=='reframe')return;const ai=pill('rDir')==='h'&&pill('xFill')==='ai';$('go').textContent=ai?'✨ Generate':TOOLS.reframe.run}
+document.addEventListener('click',e=>{if(e.target.closest('#rDir,#xFill'))setTimeout(goLabel,0)});window.addEventListener('hashchange',()=>setTimeout(goLabel,50));setTimeout(goLabel,300);
 $('go').onclick=async()=>{const ai=tool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai';await run();if(ai&&!S.busy&&!$('exp').disabled)$('exp').click()};
 async function askAI(ask){const sample=await sampleP;if(!sample)return null;
  let images=[];try{const lim=await sample.limits();if(lim&&lim.images)images=S.frames.map(f=>f.blob)}catch(e){}
