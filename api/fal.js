@@ -1,4 +1,5 @@
 import { send, readJson, getUser, rpc, db, falAuth, FAL_EP, RATE_AI } from './_lib.js';
+const MERGE_EP = 'fal-ai/ffmpeg-api/merge-audio-video';
 // One endpoint, three steps: upload (signed URL), submit (charges credits), status (refunds on failure).
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
@@ -25,10 +26,10 @@ export default async function handler(req, res) {
       let bal;
       try { bal = await rpc('spend_credits', { uid: user.id, amount: credits, note: `Smart Reframe · AI scene · ${seconds.toFixed(1)} s · ${res2}`, tool: 'Smart Reframe', model: 'ltx' }); }
       catch (e) { return send(res, 402, { error: e.message === 'not_enough_credits' ? `Not enough credits: this needs ${credits}.` : e.message }); }
-      const q = await fetch('https://queue.fal.run/' + FAL_EP, { method: 'POST', headers: falAuth(), body: JSON.stringify({ prompt, video_url: url, aspect_ratio: '16:9', output_resolution: res2, num_frames: frames, frames_per_second: 24, source_scale: 1, video_strength: 1 }) });
+      const q = await fetch('https://queue.fal.run/' + FAL_EP, { method: 'POST', headers: falAuth(), body: JSON.stringify({ prompt, video_url: url, aspect_ratio: '16:9', output_resolution: res2, num_frames: frames, frames_per_second: 24, source_scale: 1, video_strength: 1, generate_audio: false }) });
       if (!q.ok) { await rpc('spend_credits', { uid: user.id, amount: -credits, note: 'Refund · fal did not accept the job', tool: 'Smart Reframe', model: 'ltx' }); return send(res, 502, { error: 'fal did not accept the job: ' + (await q.text()).slice(0, 200) }); }
       const j = await q.json();
-      await db('jobs', { method: 'POST', body: JSON.stringify({ user_id: user.id, request_id: j.request_id, endpoint: FAL_EP, credits, seconds, status: 'queued' }) });
+      await db('jobs', { method: 'POST', body: JSON.stringify({ user_id: user.id, request_id: j.request_id, endpoint: FAL_EP, credits, seconds, status: 'queued', source_url: url }) });
       return send(res, 200, { request_id: j.request_id, credits, balance: bal });
     }
     if (b.action === 'status') {
@@ -37,10 +38,24 @@ export default async function handler(req, res) {
       if (job.status === 'done') return send(res, 200, { status: 'done', video_url: job.video_url });
       const base = 'https://queue.fal.run/' + FAL_EP.split('/').slice(0, 2).join('/') + '/requests/' + job.request_id;
       const s = await fetch(base + '/status', { headers: falAuth() }); const sj = s.ok ? await s.json() : { status: 'UNKNOWN' };
+      if (job.merge_id) { // step 2: put the original sound back
+        const mb = 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/' + job.merge_id;
+        const ms = await fetch(mb + '/status', { headers: falAuth() }); const msj = ms.ok ? await ms.json() : { status: 'UNKNOWN' };
+        if (msj.status !== 'COMPLETED') return send(res, 200, { status: 'running', step: 'sound' });
+        const mr = await fetch(mb, { headers: falAuth() }); const mrj = await mr.json().catch(() => ({}));
+        const v = (mrj && mrj.video && mrj.video.url) || job.silent_url;
+        await db(`jobs?id=eq.${job.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done', video_url: v }) });
+        return send(res, 200, { status: 'done', video_url: v, sound: v !== job.silent_url });
+      }
       if (sj.status === 'COMPLETED') {
         const r = await fetch(base, { headers: falAuth() }); const rj = await r.json().catch(() => ({}));
         const v = rj && rj.video && rj.video.url;
-        if (v) { await db(`jobs?id=eq.${job.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done', video_url: v }) }); return send(res, 200, { status: 'done', video_url: v }); }
+        if (v) {
+          const m = await fetch('https://queue.fal.run/' + MERGE_EP, { method: 'POST', headers: falAuth(), body: JSON.stringify({ video_url: v, audio_url: job.source_url }) });
+          const mj = m.ok ? await m.json().catch(() => ({})) : {};
+          if (mj.request_id) { await db(`jobs?id=eq.${job.id}`, { method: 'PATCH', body: JSON.stringify({ merge_id: mj.request_id, silent_url: v }) }); return send(res, 200, { status: 'running', step: 'sound' }); }
+          await db(`jobs?id=eq.${job.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done', video_url: v }) }); return send(res, 200, { status: 'done', video_url: v, sound: false });
+        }
         if (!job.refunded) { await rpc('spend_credits', { uid: user.id, amount: -job.credits, note: 'Refund · AI job failed', tool: 'Smart Reframe', model: 'ltx' }); await db(`jobs?id=eq.${job.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'failed', refunded: true }) }); }
         return send(res, 200, { status: 'failed', error: 'fal could not make this video. Your credits were refunded.' });
       }

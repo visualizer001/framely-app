@@ -1433,7 +1433,7 @@ $('play').onclick=()=>{if(S.playing)stop();else{const s=nextOn(v.currentTime);pl
 
 /* ---------- export ---------- */
 /* ---------- real AI scene via fal (owner's fal connector) ---------- */
-const FAL_EP='fal-ai/ltx-2.3-quality/outpaint',FAL_SRV='Fal MCP';
+const MERGE_EP='fal-ai/ffmpeg-api/merge-audio-video';let soundLost=false;const FAL_EP='fal-ai/ltx-2.3-quality/outpaint',FAL_SRV='Fal MCP';
 let mcpP=null;const getMcp=()=>mcpP||(mcpP=cap('mcp'));
 function deepFind(o,fn,seen=new Set()){if(o&&typeof o==='object'){if(seen.has(o))return null;seen.add(o);if(fn(o))return o;for(const k in o){const r=deepFind(o[k],fn,seen);if(r)return r}}return null}
 function asObj(p){if(typeof p==='string'){try{return JSON.parse(p)}catch(e){return{text:p}}}if(p&&Array.isArray(p.content)){const t=p.content.map(c=>c.text||'').join('');try{return Object.assign({},p,JSON.parse(t))}catch(e){return Object.assign({},p,{text:t})}}return p||{}}
@@ -1455,7 +1455,7 @@ async function falExport(need){const out=$('outmsg'),fail=(t,m)=>{out.textConten
  try{say('Uploading your video',0,`Sending ${(S.file.size/1e6).toFixed(1)} MB to fal. If a permission box appears, press Allow.`);
   const data=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=()=>no(fr.error);fr.readAsDataURL(S.file)});
   const key='framely-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  const sub=asObj((await m.callTool(FAL_SRV,'submit_jobs',{requests:[{index:0,endpoint_id:FAL_EP,input:{prompt,video_url:data,aspect_ratio:'16:9',output_resolution:res,num_frames:frames,frames_per_second:24,source_scale:1,video_strength:1},submission_key:key}],user_intent:'Framely Smart Reframe: turn my vertical video into horizontal 16:9, same quality as the upload'})).payload);
+  const sub=asObj((await m.callTool(FAL_SRV,'submit_jobs',{requests:[{index:0,endpoint_id:FAL_EP,input:{prompt,video_url:data,aspect_ratio:'16:9',output_resolution:res,num_frames:frames,frames_per_second:24,source_scale:1,video_strength:1,generate_audio:false},submission_key:key}],user_intent:'Framely Smart Reframe: turn my vertical video into horizontal 16:9, same quality as the upload'})).payload);
   const job=deepFind(sub,o=>typeof o.request_id==='string');
   if(!job){fail('fal did not accept the job',JSON.stringify(sub).slice(0,240));return}
   const handle={index:0,endpoint_id:job.endpoint_id||FAL_EP,request_id:job.request_id};if(job.status_url)handle.status_url=job.status_url;if(job.response_url)handle.response_url=job.response_url;
@@ -1465,11 +1465,17 @@ async function falExport(need){const out=$('outmsg'),fail=(t,m)=>{out.textConten
    const w=asObj((await m.callTool(FAL_SRV,'wait_for_jobs',{jobs:[handle],timeout_seconds:40})).payload);url=findVideoUrl(w);
    if(!url&&falFailed(w)){fail('fal could not make this video',JSON.stringify(w).slice(0,240));return}
    if(!url)await new Promise(r=>setTimeout(r,4000))}
+  say('Adding your original sound',2,'Putting your own audio back on the new video…');
+  try{const ms=asObj((await m.callTool(FAL_SRV,'submit_jobs',{requests:[{index:0,endpoint_id:MERGE_EP,input:{video_url:url,audio_url:data},submission_key:key+'-a'}],user_intent:'Framely: keep the original sound of my video on the reframed video'})).payload);
+   const mj=deepFind(ms,o=>typeof o.request_id==='string');let au=findVideoUrl(ms);
+   if(mj){const mh={index:0,endpoint_id:mj.endpoint_id||MERGE_EP,request_id:mj.request_id};if(mj.status_url)mh.status_url=mj.status_url;if(mj.response_url)mh.response_url=mj.response_url;
+    for(let i=0;!au&&i<15;i++){const w=asObj((await m.callTool(FAL_SRV,'wait_for_jobs',{jobs:[mh],timeout_seconds:30})).payload);au=findVideoUrl(w);if(!au&&falFailed(w))break}}
+   if(au)url=au;else soundLost=true}catch(e){soundLost=true}
   setCredits(credits()-need,'use',`Smart Reframe · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(S.dur)} · AI scene (fal) ${res}`,{tool:'Smart Reframe',model:'ltx'});addFalUsage(S.dur*FAL.s720);updateCost();
   if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:S.dur,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
   const safe=/^https:\/\//.test(url)?url:'',link=`<a class="btn primary" style="color:#fff" href="${esc(safe)}" target="_blank" rel="noopener">▶ Open / download the video</a>`;
   out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}). ${need.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br>${link}`;
-  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · took ${Math.round((Date.now()-t0)/1000)} s. It opens in a new tab; download it, the link stays live for a few days.`,link+'<br>');
+  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · ${soundLost?'⚠ the original sound could not be added this time':'with your original sound'} · took ${Math.round((Date.now()-t0)/1000)} s. Download it; the link stays live for a few days.`,link+'<br>');soundLost=false;
  }catch(e){fail('Something went wrong',falErrText(e))}finally{$('exp').disabled=false;$('go').disabled=false}}
 
 $('exp').onclick=async()=>{
@@ -1562,14 +1568,14 @@ async function hostFal(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=
   let st;while(true){if(Date.now()-t0>25*60e3){fail('Still running','The AI is taking longer than 25 minutes. Check your dashboard later.');return}
    await new Promise(r=>setTimeout(r,5000));st=await api('fal',{action:'status',request_id:sub.request_id});
    if(st.status==='done'||st.status==='failed')break;
-   if(st.status==='running')say('AI is painting the new scene',2,`${res} · ${fmt(S.dur)} clip · usually 1 to 4 minutes.`);else say('Waiting in the AI queue',1,st.position!=null?'Position '+st.position+' in the queue.':'Your job is next.')}
+   if(st.step==='sound')say('Adding your original sound',2,'Putting your own audio back on the new video…');else if(st.status==='running')say('AI is painting the new scene',2,`${res} · ${fmt(S.dur)} clip · usually 1 to 4 minutes.`);else say('Waiting in the AI queue',1,st.position!=null?'Position '+st.position+' in the queue.':'Your job is next.')}
   const {data}=await sb.auth.getSession();if(data.session)await hostSync(data.session);meter();updateCost();
   if(st.status==='failed'){fail('The AI could not make this video',st.error||'Your credits were refunded.');return}
   if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:S.dur,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
   const safe=/^https:\/\//.test(st.video_url)?st.video_url:'',link=`<a class="btn primary" style="color:#fff" href="${esc(safe)}" target="_blank" rel="noopener" download>⬇ Download the video</a>`;
   $('outv').src=safe;
   out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}). ${sub.credits.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br>${link}`;
-  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · took ${Math.round((Date.now()-t0)/1000)} s. Watch it below the screen, or download it.`,link+'<br>');
+  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · ${st.sound===false?'⚠ original sound could not be added':'with your original sound'} · took ${Math.round((Date.now()-t0)/1000)} s. Watch it below the screen, or download it.`,link+'<br>');
  }catch(e){fail('Something went wrong',String(e.message||e))}finally{$('exp').disabled=false;$('go').disabled=false}}
 // HQ customers from the real database (owner email only)
 async function hostUsers(){const t=$('usTbl');t.dataset.live='1';

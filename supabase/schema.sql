@@ -63,3 +63,8 @@ revoke execute on function public.spend_credits(uuid,int,text,text,text) from pu
 revoke execute on function public.grant_credits(uuid,int,text,text,numeric) from public, anon, authenticated;
 grant execute on function public.spend_credits(uuid,int,text,text,text) to service_role;
 grant execute on function public.grant_credits(uuid,int,text,text,numeric) to service_role;
+
+-- Original-sound step (safe to run again)
+alter table public.jobs add column if not exists source_url text;
+alter table public.jobs add column if not exists merge_id text;
+alter table public.jobs add column if not exists silent_url text;
