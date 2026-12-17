@@ -38,7 +38,7 @@ export default async function handler(req, res) {
       const q = await fetch('https://queue.fal.run/' + FAL_EP, { method: 'POST', headers: falAuth(), body: JSON.stringify({ prompt, video_url: url, aspect_ratio: '16:9', output_resolution: res2, num_frames: frames, frames_per_second: 24, source_scale: 1, video_strength: 1, generate_audio: false }) });
       if (!q.ok) { await rpc('spend_credits', { uid: user.id, amount: -credits, note: 'Refund · fal did not accept the job', tool: 'Smart Reframe', model: 'ltx' }); return send(res, 502, { error: 'fal did not accept the job: ' + (await q.text()).slice(0, 200) }); }
       const j = await q.json();
-      await db('jobs', { method: 'POST', body: JSON.stringify({ user_id: user.id, request_id: j.request_id, endpoint: FAL_EP, credits, seconds, status: 'queued', source_url: url }) });
+      await db('jobs', { method: 'POST', body: JSON.stringify({ user_id: user.id, request_id: j.request_id, endpoint: FAL_EP, credits, seconds, status: 'queued', source_url: b.sound === false ? null : url }) });
       return send(res, 200, { request_id: j.request_id, credits, balance: bal });
     }
     if (b.action === 'status') {
@@ -59,6 +59,7 @@ export default async function handler(req, res) {
       if (sj.status === 'COMPLETED') {
         const r = await fetch(base, { headers: falAuth() }); const rj = await r.json().catch(() => ({}));
         const v = rj && rj.video && rj.video.url;
+        if (v && !job.source_url) { await db(`jobs?id=eq.${job.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done', video_url: v }) }); return send(res, 200, { status: 'done', video_url: v, sound: null }); }
         if (v) {
           const m = await fetch('https://queue.fal.run/' + MERGE_EP, { method: 'POST', headers: falAuth(), body: JSON.stringify({ video_url: v, audio_url: job.source_url }) });
           const mj = m.ok ? await m.json().catch(() => ({})) : {};

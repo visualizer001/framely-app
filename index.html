@@ -391,6 +391,12 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
 .trow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;font:600 13px/1.2 ui-monospace,monospace;color:#cfcfd6}
 .tacts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .lockinfo{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:#19e3c4;background:#19e3c41a;border:1px solid #19e3c455;border-radius:99px;padding:3px 10px;margin-top:6px;cursor:pointer}
+.ptab{display:flex;gap:4px;margin-bottom:-1px}.ptab span{font:700 12px/1 system-ui;letter-spacing:.04em;text-transform:uppercase;color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,#0c0c0f);border:1px solid color-mix(in srgb,var(--ac) 45%,transparent);border-bottom:0;border-radius:10px 10px 0 0;padding:8px 12px}
+#xScene{border-top-left-radius:0}
+.tlmeta{font:600 12px/1 ui-monospace,monospace;color:var(--mute);margin-left:10px;letter-spacing:0;font-family:ui-monospace,monospace}
+.nextp{margin-top:14px;border:1px dashed color-mix(in srgb,var(--ac) 55%,transparent);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:color-mix(in srgb,var(--ac) 6%,#0c0c0f)}
+.nextp[hidden]{display:none}#rDir.flash{outline:2px solid var(--ac);outline-offset:4px;border-radius:12px;transition:outline .3s}.nextp p{margin:0;font-size:14px}.nextp small{color:var(--mute)}.nextp .acts{display:flex;gap:8px;flex-wrap:wrap}
+body[data-tool=reframe] .card.rep{display:none}
 .out{margin-top:10px}
 .out video{width:100%;max-height:300px;background:#000;border-radius:10px}
 @media(max-width:1180px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.studio{grid-template-columns:minmax(0,1fr)}.panel{position:static}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -778,10 +784,10 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
       <div class="grp" data-for="reframe" data-dir="v"><p class="step-h">Step 2 · Keep people in frame</p><span class="lbl">Who to follow</span><div class="pills" id="rFocus"><button data-v="all" aria-pressed="true">Everyone</button><button data-v="main">Main person</button></div></div>
       <div class="grp" data-for="reframe" data-dir="v"><div class="rng"><label for="rSmooth">Camera smoothness</label><output id="rSmoothO">Smooth</output></div><input type="range" id="rSmooth" min="1" max="4" value="2"></div>
       <div class="grp" data-for="reframe" data-dir="h"><p class="step-h">Step 2 · Fill the sides</p><div class="pills" id="xFill"><button data-v="ai" aria-pressed="true">AI Scene Recreate</button><button data-v="blur">Blur (quick)</button></div><small class="lbl">AI rebuilds the real room around the subject. Blur is fast and cheap.</small></div>
-      <div class="grp" data-for="reframe" data-dir="h" data-fill="ai"><p class="step-h">Step 3 · AI scene</p><div class="falbox"><b>⚡ fal · LTX 2.3 Quality Outpaint</b><small>Keeps your video in the middle and paints new scene on the left and right, following the scene description below. Up to 20 s per video: if yours is longer, you pick which 20 s to use. Your original sound is kept. The output keeps your video's own quality: 1080p in gives 1080p out, 720p in gives 720p out. No upscaling.</small><span id="falState" class="falst">Checking fal connection…</span></div><div class="pills" id="xEngine" hidden><button data-v="ltx" aria-pressed="true">LTX</button></div></div>
+      <span id="falState" hidden></span>
       <div class="grp" data-for="none" hidden><span class="lbl">Resolution</span><div class="pills" id="xRes"><button data-v="720" aria-pressed="true">720p</button><button data-v="1080" title="Pro and Ultra">1080p · Pro</button></div></div>
-      <div class="grp" data-for="reframe" data-dir="h" data-fill="ai"><label class="lbl" for="xScene">Scene description (AI fills this in, you can edit)</label><textarea id="xScene" rows="3" placeholder="e.g. A bright home kitchen with white tiles, wooden shelves and a window on the left"></textarea></div>
-      <div class="cost" data-for="reframe"><small>Credits for this clip</small><b id="xCost">–</b><small id="xCostNote">Load a clip to see the estimate.</small></div>
+      <div class="grp" data-for="reframe" data-dir="h" data-fill="ai"><div class="ptab"><span>✦ Prompt</span></div><textarea id="xScene" rows="4" aria-label="Prompt" placeholder="e.g. A bright home kitchen with white tiles, wooden shelves and a window on the left"></textarea></div>
+      <div class="cost" data-for="reframe"><small>Credits for this video</small><b id="xCost">–</b><small id="xCostNote">Load a clip to see the estimate.</small></div>
 
       <!-- SILENCE CUTTER -->
       <div class="grp" data-for="silence"><h3>Cut settings</h3><div class="rng"><label for="sSens">Sensitivity</label><output id="sSensO">Medium</output></div><input type="range" id="sSens" min="1" max="10" value="5"></div>
@@ -789,6 +795,7 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
       <div class="grp" data-for="silence"><div class="rng"><label for="sPad">Breathing room</label><output id="sPadO">0.10 s</output></div><input type="range" id="sPad" min="0" max="40" value="10"></div>
       <p class="note" data-for="silence" style="border:0;padding:0;margin:0">Changes apply live. No AI needed, it runs instantly in your browser.</p>
 
+      <div class="grp"><span class="lbl">Output</span><div class="pills" id="oSnd"><button data-v="both" aria-pressed="true">🎬 Video + sound</button><button data-v="video">🔇 Video only</button><button data-v="audio">🎵 Audio only</button></div></div>
       <div class="runrow"><button class="btn primary" id="go" disabled>Run</button><button class="btn" id="mic" hidden aria-label="Speak your brief">🎙</button></div>
       <p class="note" id="sNote"></p>
     </aside>
@@ -818,10 +825,11 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
       </div>
 
       <div class="card tl" aria-label="Timeline">
-        <h2>Timeline</h2>
+        <h2>Timeline <span class="tlmeta" id="tlMeta"></span></h2>
         <div class="thumbs" id="thumbs"></div>
         <div class="track" id="track"><canvas id="wave"></canvas><div class="head" id="head" style="left:0"></div></div>
         <div class="legend"><span><i style="background:var(--ac)"></i>Keep</span><span><i style="border:2px dashed var(--ac)"></i>Turned off by you</span><span><i style="background:repeating-linear-gradient(135deg,#1f1f25 0 4px,var(--panel2) 4px 8px)"></i>Cut</span><span><i style="background:var(--rec);height:5px"></i>Silence (detected)</span></div>
+        <div class="nextp" id="nextP" hidden><div><p id="nextT">There is more video after your 20 s.</p><small id="nextS"></small></div><div class="acts"><button class="btn sm" id="nextPick">Pick another 20 s</button><button class="btn primary sm" id="nextGo" style="color:#fff">Edit next part →</button></div></div>
       </div>
     </div>
   </div>
@@ -858,7 +866,7 @@ const TOOLS={
  director:{live:1,c:'#ffc83d',name:'AI Director',kick:'Studio 01 · Direct',tag:'Type one line. AI watches your footage, cuts the boring parts, picks the format and writes the hook.',card:'One-line prompt to a finished, cut, captioned edit.',run:'Direct it',rep:"Director's edit plan",safe:'Reframe safety',
   steps:['Footage','Your brief','AI cut + hook','Final reel'],note:'<b>Real here:</b> AI plan from your prompt + frames, silence detection, people-safe reframe, export. <b>Full version:</b> speech captions in 10+ languages, music, 1080p server render.'},
  reframe:{live:1,c:'#19e3c4',name:'Smart Reframe',kick:'Studio 02 · Reframe',tag:'Switch any video between vertical 9:16 and horizontal 16:9. Going vertical, the camera follows people. Going horizontal, AI rebuilds the scene on both sides.',card:'16:9 ⇄ 9:16. People stay in frame; AI rebuilds the sides for wide video.',run:'Reframe',rep:'Reframe report',safe:'Frame',
-  steps:['Upload clip','Pick direction','People-safe crop / AI scene fill','Export 9:16 or 16:9'],note:'<b>Real here:</b> AI finds people and keeps them in the crop. <b>Preview only:</b> the AI Scene Recreate fill (the full version uses LTX 2.3 video outpainting, already tested on fal.ai).'},
+  steps:['Upload clip','Pick direction','Write a prompt','Reframe 9:16 or 16:9'],note:''},
  recreate:{hide:1,c:'#19e3c4',name:'Smart Reframe'},
  silence:{live:1,c:'#b6ff3d',name:'Silence Cutter',kick:'Studio 03 · Cut',tag:'Removes every pause and dead air from talking videos. Tune it with three sliders and watch the cut change live.',card:'Jump-cut every pause. Live sliders, no waiting.',run:'Cut silences',rep:'Cut list',safe:'Cuts made',
   steps:['Audio','Waveform','Find pauses','Tight cut'],note:'<b>Real here:</b> everything. It reads your audio in the browser; no upload, no AI cost.'},
@@ -1225,15 +1233,17 @@ function aiFill(){return S.dur&&outSize()[0]/outSize()[1]>S.vw/S.vh+.01}
 const aiScene=()=>tool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai';
 function rateNow(){if(tool==='silence')return 0;if(tool==='reframe'){if(!aiFill())return CR.crop;if(pill('xFill')==='blur')return CR.crop;return CR.ltx720}
  if(aiFill())return CR.ltx720;return CR.director}
-function jobCredits(){return Math.ceil(((tool==='reframe'&&aiScene()&&aiFill())?S.dur:outLen()||0)*rateNow())}
+const sndMode=()=>pill('oSnd')||'both';
+const clipLen=()=>winOn()?S.win.b-S.win.a:Math.min(S.dur,MAXS);
+function jobCredits(){if(sndMode()==='audio')return 0;return Math.ceil(((tool==='reframe'&&aiScene()&&aiFill())?clipLen():outLen()||0)*rateNow())}
 function updateCost(){
  const P=plan();
  const r=rateNow()||CR.ltx720;
  if(!S.dur){$('xCost').textContent=`${r} credits / sec`;$('xCostNote').textContent=`Load a clip to see the total. You have ${credits().toLocaleString('en-IN')} credits.`}
  else{const len=outLen();$('xCost').textContent=`${jobCredits().toLocaleString('en-IN')} credits`;
-  $('xCostNote').textContent=`${len.toFixed(1)} s × ${r} credit${r>1?'s':''}/s · ${aiScene()&&aiFill()?'fal LTX 2.3 Outpaint · same quality as your video · max 20 s':aiFill()?'blur fill':'people-safe crop'} · you have ${credits().toLocaleString('en-IN')}`}
+  $('xCostNote').textContent=sndMode()==='audio'?'Audio only · free':`for ${fmt((aiScene()&&aiFill())?clipLen():len)} of video · you have ${credits().toLocaleString('en-IN')}`}
  const cl=$('credLine');if(!S.dur){cl.textContent='';return}const need=jobCredits();
- cl.innerHTML=need?`Export: <b>${need.toLocaleString('en-IN')} credits</b> (${rateNow()}/s)`:'Export: <b>Free</b>'}
+ cl.innerHTML=need?`Cost: <b>${need.toLocaleString('en-IN')} credits</b> (${rateNow()}/s)`:'Cost: <b>Free</b>'}
 
 /* ---------- load ---------- */
 const pickFile=()=>$('file').click();
@@ -1259,7 +1269,7 @@ function resetStage(){stop();if(!bIv)$('busy').hidden=true;if(S.url)URL.revokeOb
 const MAXS=20;document.body.appendChild($('trimM'));
 function winOn(){return tool==='reframe'&&S.win&&S.dur>MAXS+.05}
 function winKeep(r){return winOn()?[{start:S.win.a,end:S.win.b,reason:r+' · your 20 s'}]:[{start:0,end:S.dur,reason:r}]}
-function lockLabel(){const el=$('lockInfo');if(!el)return;el.hidden=!winOn();if(winOn())el.innerHTML=`🔒 Using ${fmt(S.win.a)} → ${fmt(S.win.b)} (20 s) · change`}
+function lockLabel(){const el=$('lockInfo');if(!el)return;el.hidden=!winOn();if(winOn())el.innerHTML=`🔒 Using ${fmt(S.win.a)} → ${fmt(S.win.b)} (${fmt(S.win.b-S.win.a)}) · change`}
 function openTrim(){return new Promise(done=>{const M=$('trimM'),tv2=$('trimV'),st=$('tStrip'),W=$('tWin'),D=S.dur,len=Math.min(MAXS,D);let a=S.win?S.win.a:0;
  M.hidden=false;tv2.src=S.url;tv2.muted=true;$('tSound').textContent='🔇 Sound off';$('tFr').innerHTML=S.frames.map(f=>`<img alt="" src="${f.url}">`).join('');$('tTot').textContent=`Video ${fmt(D)} · locked to ${MAXS} s`;
  const draw=()=>{const L=a/D*100,Wd=len/D*100;W.style.left=L+'%';W.style.width=Wd+'%';$('tDimL').style.cssText=`left:0;width:${L}%`;$('tDimR').style.cssText=`left:${L+Wd}%;right:0`;$('tFrom').textContent=`${fmt(a)} → ${fmt(a+len)}`};
@@ -1275,7 +1285,7 @@ function openTrim(){return new Promise(done=>{const M=$('trimM'),tv2=$('trimV'),
  draw();tv2.addEventListener('loadedmetadata',seekTo,{once:true});})}
 async function askWindow(){if(tool!=='reframe'||S.dur<=MAXS+.05){S.win=null;lockLabel();return true}
  const w=await openTrim();if(!w){if(!S.win){resetStage();VIDS.reframe=null;$('file').value='';$('file').click()}lockLabel();return false}
- S.win=w;lockLabel();S.segs=winKeep('Not run yet');render&&render();seek(S.win.a);updateCost();return true}
+ S.win=w;lockLabel();S.segs=winKeep('Not run yet').map(k=>Object.assign(k,{on:true}));render();seek(S.win.a);updateCost();return true}
 async function load(f){
  if(S.busy)return;S.busy=true;stop();['go','play','exp'].forEach(i=>$(i).disabled=true);
  if(S.url)URL.revokeObjectURL(S.url);S.frames.forEach(x=>URL.revokeObjectURL(x.url));
@@ -1314,9 +1324,11 @@ function detect(factor,minLen){const R=S.rms,out=[];if(!R.length)return out;
 function keepFromSilence(sil,pad,reason){let keep=[],t=0;
  for(const s of sil){const a=s.start+pad,b=Math.max(a,s.end-pad);if(a-t>.25)keep.push({start:t,end:Math.min(S.dur,a),reason,on:true});t=b}
  if(S.dur-t>.25)keep.push({start:t,end:S.dur,reason,on:true});return keep}
+function VR(){return winOn()?[S.win.a,S.win.b]:[0,S.dur]}
+const vx=t=>{const[a,b]=VR();return (t-a)/(b-a)*100},vw=(s,e)=>{const[a,b]=VR();return Math.max(0,(Math.min(e,b)-Math.max(s,a)))/(b-a)*100};
 function drawWave(){const c=$('wave'),r=c.getBoundingClientRect();c.width=Math.max(300,r.width*devicePixelRatio|0);c.height=56*devicePixelRatio|0;const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
- if(!S.rms.length)return;const mx=Math.max(...S.rms)||1,n=S.rms.length;g.fillStyle=getComputedStyle(document.body).getPropertyValue('--ac')||'#fff';
- for(let x=0;x<c.width;x+=3){const i=Math.floor(x/c.width*n),h=Math.max(1,S.rms[i]/mx*c.height*.8);g.fillRect(x,(c.height-h)/2,2,h)}}
+ if(!S.rms.length)return;const mx=Math.max(...S.rms)||1,[va,vb]=VR(),i0=Math.floor(va/.05),n=Math.max(1,Math.floor(vb/.05)-i0);g.fillStyle=getComputedStyle(document.body).getPropertyValue('--ac')||'#fff';
+ for(let x=0;x<c.width;x+=3){const i=i0+Math.floor(x/c.width*n),h=Math.max(1,(S.rms[i]||0)/mx*c.height*.8);g.fillRect(x,(c.height-h)/2,2,h)}}
 window.addEventListener('resize',()=>{if(tool&&S.rms.length)drawWave()});
 
 /* ---------- silence studio ---------- */
@@ -1330,7 +1342,7 @@ function liveSilence(){const sens=+$('sSens').value,minLen=$('sMin').value/10,pa
 /* ---------- AI run ---------- */
 function goLabel(){if(tool!=='reframe')return;const ai=pill('rDir')==='h'&&pill('xFill')==='ai';$('go').textContent=ai?'✨ Generate':TOOLS.reframe.run}
 document.addEventListener('click',e=>{if(e.target.closest('#rDir,#xFill'))setTimeout(goLabel,0)});window.addEventListener('hashchange',()=>setTimeout(goLabel,50));setTimeout(goLabel,300);
-document.addEventListener('click',e=>{if(e.target.closest('#lockInfo'))askWindow()});
+document.addEventListener('click',e=>{if(e.target.closest('#lockInfo'))askWindow();if(e.target.closest('#oSnd'))setTimeout(updateCost,0)});
 $('vDel').onclick=e=>{e.stopPropagation();const b=$('vDel');b.classList.add('hit');setTimeout(()=>{b.classList.remove('hit');resetStage();VIDS[tool]=null;S.win=null;if($('lockInfo'))$('lockInfo').hidden=true;$('file').value='';status('Video deleted. Upload another one.');updateCost&&updateCost()},220)};
 $('go').onclick=async()=>{const ai=tool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai';await run();if(!S.busy&&!$('exp').disabled)$('exp').click()};
 async function askAI(ask){const sample=await sampleP;if(!sample)return null;
@@ -1456,7 +1468,8 @@ function caption(text,W,H){
 function render(){
  $('segs').innerHTML=S.segs.map((s,i)=>`<li class="${s.on?'':'off'}"><input type="checkbox" data-i="${i}" ${s.on?'checked':''} aria-label="Keep segment ${i+1}"><span class="tm">${fmt(s.start)}–${fmt(s.end)}</span><span class="why">${esc(s.reason)}</span></li>`).join('');
  const tr=$('track'),head=$('head'),wave=$('wave');
- tr.innerHTML=S.sil.map(s=>`<div class="sil" style="left:${s.start/S.dur*100}%;width:${(s.end-s.start)/S.dur*100}%"></div>`).join('')+S.segs.map(s=>`<div class="seg ${s.on?'':'off'}" style="left:${s.start/S.dur*100}%;width:${(s.end-s.start)/S.dur*100}%"></div>`).join('');
+ tr.innerHTML=S.sil.filter(s=>vw(s.start,s.end)>0).map(s=>`<div class="sil" style="left:${Math.max(0,vx(s.start))}%;width:${vw(s.start,s.end)}%"></div>`).join('')+S.segs.filter(s=>vw(s.start,s.end)>0).map(s=>`<div class="seg ${s.on?'':'off'}" style="left:${Math.max(0,vx(s.start))}%;width:${vw(s.start,s.end)}%"></div>`).join('');
+ tlThumbs();nextPanel();
  tr.prepend(wave);tr.appendChild(head);drawWave();
  $('ovs').innerHTML=S.ovs.length?'<small style="color:var(--mute)">On-screen text (editable):</small>'+S.ovs.map((o,i)=>`<input data-o="${i}" value="${esc(o.text)}" aria-label="Overlay ${i+1}">`).join(''):'';
  updateFacts()}
@@ -1464,14 +1477,24 @@ $('segs').onchange=e=>{const i=e.target.dataset.i;if(i!=null){S.segs[i].on=e.tar
 $('ovs').oninput=e=>{const i=e.target.dataset.o;if(i!=null){S.ovs[i].text=e.target.value;if(!S.playing)draw()}};
 const outLen=()=>S.segs.filter(s=>s.on).reduce((a,s)=>a+s.end-s.start,0);
 function updateFacts(){$('fOut').textContent=S.segs.some(s=>s.on)?fmt(outLen()):'–';updateCost()}
-$('track').onclick=e=>{if(!S.dur)return;const r=$('track').getBoundingClientRect();seek((e.clientX-r.left)/r.width*S.dur)};
+$('track').onclick=e=>{if(!S.dur)return;const r=$('track').getBoundingClientRect(),[a,b]=VR();seek(a+(e.clientX-r.left)/r.width*(b-a))};
+function tlThumbs(){if(!S.frames.length)return;const[a,b]=VR();let F=S.frames.filter(f=>f.t>=a-.01&&f.t<=b+.01);if(F.length<3){const step=(b-a)/6;F=[...Array(6)].map((_,i)=>{const t=a+step*(i+.5);return S.frames.reduce((p,f)=>Math.abs(f.t-t)<Math.abs(p.t-t)?f:p)})}$('thumbs').innerHTML=F.map(f=>`<img alt="" src="${f.url}">`).join('');
+ $('tlMeta').textContent=winOn()?`${fmt(a)} → ${fmt(b)} · original ${fmt(S.dur)}`:S.dur?`original ${fmt(S.dur)}${outLen()&&Math.abs(outLen()-S.dur)>.05?' · final '+fmt(outLen()):''}`:''}
+function nextPanel(){const P=$('nextP');if(!winOn()){P.hidden=true;return}const after=S.dur-S.win.b,before=S.win.a;P.hidden=after<0.5&&before<0.5;if(P.hidden)return;
+ const part=Math.round(S.win.a/MAXS)+1,parts=Math.ceil(S.dur/MAXS-.01);
+ $('nextT').textContent=after>=.5?`${fmt(after)} of your video is after this part (${fmt(S.win.b)} → ${fmt(S.dur)}).`:`You are on the last part. ${fmt(before)} came before it.`;
+ $('nextS').textContent=`Want to edit that part too? You can pick vertical 9:16 or horizontal 16:9 for it. Part ${Math.min(part,parts)} of ${parts}.`;
+ $('nextGo').hidden=after<.5}
+$('nextGo').onclick=()=>{const a=S.win.b,b=Math.min(S.dur,a+MAXS);S.win={a,b};lockLabel();S.segs=winKeep('Not run yet').map(k=>Object.assign(k,{on:true}));$('out').hidden=true;$('busy').hidden=true;render();seek(a);updateCost();
+ const d=$('rDir');d.scrollIntoView({behavior:'smooth',block:'center'});d.classList.add('flash');setTimeout(()=>d.classList.remove('flash'),1600);status(`Part ${fmt(a)} → ${fmt(b)} ready. Pick vertical or horizontal, then press the button.`)};
+$('nextPick').onclick=()=>askWindow();
 
 /* ---------- playback ---------- */
 let ac=null,dest=null,raf=0,onEnd=null;
 function ensureAudio(){if(ac)return;try{const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();const src=ac.createMediaElementSource(v);dest=ac.createMediaStreamDestination();src.connect(ac.destination);src.connect(dest)}catch(e){ac=null}}
 const nextOn=t=>S.segs.find(s=>s.on&&t<s.end-.05);
 async function seek(t){if(!S.dur)return;v.currentTime=clamp(t,0,S.dur);await once(v,'seeked');draw();tick()}
-function tick(){$('head').style.left=(v.currentTime/S.dur*100)+'%';$('time').textContent=fmt(v.currentTime)+' / '+fmt(S.dur)}
+function tick(){const[a,b]=VR();$('head').style.left=clamp(vx(v.currentTime),0,100)+'%';$('time').textContent=fmt(Math.max(0,v.currentTime-a))+' / '+fmt(b-a)}
 function loop(){if(!S.playing)return;const s=nextOn(v.currentTime);
  if(!s){stop();if(onEnd)onEnd();return}
  if(v.currentTime<s.start-.05)v.currentTime=s.start;draw();tick();raf=requestAnimationFrame(loop)}
@@ -1524,13 +1547,13 @@ async function falExport(need){const out=$('outmsg'),fail=(t,m)=>{out.textConten
   const ai=await Promise.all(parts.map((u,i)=>falRun(m,FAL_EP,{prompt,video_url:u,aspect_ratio:'16:9',output_resolution:res,num_frames:frames(L),frames_per_second:24,source_scale:1,video_strength:1,generate_audio:false},'ai'+i).then(r=>{done++;if(n>1)say('AI is painting the new scene',2,`${done} of ${n} parts done…`);return r})));
   let vid=ai[0];
   if(n>1){say('Joining the parts',2,`Putting ${n} parts back into one video…`);vid=await falRun(m,JOIN_EP,{video_urls:ai,target_fps:24},'join')}
-  say('Adding your original sound',2,'Putting your own audio back on the new video…');
-  let url=vid,soundOk=true;try{url=await falRun(m,MERGE_EP,{video_url:vid,audio_url:src},'snd')}catch(e){soundOk=false}
+  let url=vid,soundOk=true;const noSnd=sndMode()==='video';
+  if(!noSnd){say('Adding your original sound',2,'Putting your own audio back on the new video…');try{url=await falRun(m,MERGE_EP,{video_url:vid,audio_url:src},'snd')}catch(e){soundOk=false}}
   setCredits(credits()-need,'use',`Smart Reframe · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(CL)}${A?' (from '+fmt(A)+')':''} · AI scene (fal) ${res}`,{tool:'Smart Reframe',model:'ltx'});addFalUsage(CL*FAL.s720);updateCost();
   if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:CL,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
   const safe=/^https:\/\//.test(url)?url:'',link=`<a class="btn primary" style="color:#fff" href="${esc(safe)}" target="_blank" rel="noopener">▶ Open / download the video</a>`;
   out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}). ${need.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br>${link}`;
-  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · ${soundOk?'with your original sound':'⚠ the original sound could not be added this time'} · took ${Math.round((Date.now()-t0)/1000)} s. Download it; the link stays live for a few days.`,link+'<br>');
+  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · ${noSnd?'video only, no sound':soundOk?'with your original sound':'⚠ the original sound could not be added this time'} · took ${Math.round((Date.now()-t0)/1000)} s. Download it; the link stays live for a few days.`,link+'<br>');
  }catch(e){fail('Something went wrong',falErrText(e))}finally{$('exp').disabled=false;$('go').disabled=false}}
 
 $('exp').onclick=async()=>{
@@ -1541,16 +1564,16 @@ $('exp').onclick=async()=>{
  const need=jobCredits(),have=credits(),falUsd=(aiFill()&&rateNow()>=CR.ltx720)?outLen()*FAL.s720:0;
  if(aiFill()&&rateNow()>=CR.ltx720){if(outLen()>plan().ai){$('outmsg').innerHTML=`On the ${plan().n} plan, AI clips can be up to ${plan().ai/60} min. <a href="#plans">Upgrade</a> for longer clips. This one is ${fmt(outLen())}; turn off some segments first.`;return}}
  if(need>have){$('outmsg').innerHTML=`Not enough credits: this export needs <b>${need.toLocaleString('en-IN')}</b>, you have <b>${have.toLocaleString('en-IN')}</b>. <a href="#plans">Buy credits</a>`;return}
- if(tool==='reframe'&&aiScene()&&aiFill()){stop();if(HOSTED)hostFal(need);else falExport(need);return}
+ if(tool==='reframe'&&aiScene()&&aiFill()&&sndMode()!=='audio'){stop();if(HOSTED)hostFal(need);else falExport(need);return}
  stop();ensureAudio();const expTool=tool;
- const stream=cv.captureStream(30);if(dest)dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
- const types=['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'],type=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
- const rec=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:Math.round(Math.max(4e6,cv.width*cv.height*30*.12))}:{}),chunks=[];
+ const SM=sndMode(),stream=SM==='audio'?new MediaStream():cv.captureStream(30);if(dest&&SM!=='video')dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+ const types=SM==='audio'?['audio/mp4','audio/webm;codecs=opus','audio/webm']:['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'],type=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+ const rec=new MediaRecorder(stream,type?{mimeType:type,audioBitsPerSecond:192000,videoBitsPerSecond:Math.round(Math.max(4e6,cv.width*cv.height*30*.12))}:{}),chunks=[];
  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
  $('exp').disabled=true;$('go').disabled=true;$('outmsg').textContent='Making your final video…';busy('Making your final video',-1,`About ${fmt(outLen())}. Keep this tab open.`);
  const done=new Promise(r=>rec.onstop=r);rec.start(500);
  onEnd=()=>{onEnd=null;rec.stop()};await play(S.segs.find(s=>s.on).start);
- await done;const blob=new Blob(chunks,{type:rec.mimeType||'video/webm'}),ext=(rec.mimeType||'').includes('mp4')?'mp4':'webm';
+ await done;const blob=new Blob(chunks,{type:rec.mimeType||'video/webm'}),ext=SM==='audio'?((rec.mimeType||'').includes('mp4')?'m4a':'webm'):(rec.mimeType||'').includes('mp4')?'mp4':'webm';
  $('outv').src=URL.createObjectURL(blob);busyEnd(true,'Your video is ready','Play it below the screen, or download it.','');$('exp').disabled=false;$('go').disabled=false;
  setCredits(credits()-need,need?'use':null,`${TOOLS[expTool].name} · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(outLen())} · ${expTool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai'?'AI scene · same quality':S.aspect}`,{tool:TOOLS[expTool].name,model:falUsd?'ltx':expTool==='director'?'claude':expTool==='silence'?'sil':'crop'});if(falUsd)addFalUsage(falUsd);hostSpend(need,`${TOOLS[expTool].name} · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(outLen())}`,TOOLS[expTool].name);updateCost();$('outmsg').textContent=`Ready (${(blob.size/1e6).toFixed(1)} MB, ${ext.toUpperCase()}). ${need?need.toLocaleString('en-IN')+' credits used, '+credits().toLocaleString('en-IN')+' left. ':''}Saved to your dashboard.`;
  if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:expTool,aspect:S.aspect==='orig'?'Original':S.aspect,orig:S.dur,out:outLen(),date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}meter();
@@ -1618,7 +1641,7 @@ async function hostFal(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=
   const up=await api('fal',{action:'upload',name:S.file.name||'video.mp4',type:S.file.type||'video/mp4'});
   const put=await fetch(up.upload_url,{method:'PUT',headers:{'Content-Type':S.file.type||'video/mp4'},body:S.file});if(!put.ok)throw new Error('Upload failed ('+put.status+'). Try again.');
   say('Starting the AI',1,'Taking credits and sending the job.');
-  const sub=await api('fal',{action:'submit',video_url:up.file_url,start:A,end:B,full:S.dur,prompt,resolution:res});
+  const sub=await api('fal',{action:'submit',video_url:up.file_url,start:A,end:B,full:S.dur,prompt,resolution:res,sound:sndMode()!=='video'});
   store.set(ukey('aid.credits'),sub.balance);meter();
   let st;while(true){if(Date.now()-t0>25*60e3){fail('Still running','The AI is taking longer than 25 minutes. Check your dashboard later.');return}
    await new Promise(r=>setTimeout(r,5000));st=await api('fal',{action:'status',request_id:sub.request_id});
@@ -1630,7 +1653,7 @@ async function hostFal(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=
   const safe=/^https:\/\//.test(st.video_url)?st.video_url:'',link=`<a class="btn primary" style="color:#fff" href="${esc(safe)}" target="_blank" rel="noopener" download>⬇ Download the video</a>`;
   $('outv').src=safe;
   out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}). ${sub.credits.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br>${link}`;
-  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · ${st.sound===false?'⚠ original sound could not be added':'with your original sound'} · took ${Math.round((Date.now()-t0)/1000)} s. Watch it below the screen, or download it.`,link+'<br>');
+  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · ${sndMode()==='video'?'video only, no sound':st.sound===false?'⚠ original sound could not be added':'with your original sound'} · took ${Math.round((Date.now()-t0)/1000)} s. Watch it below the screen, or download it.`,link+'<br>');
  }catch(e){fail('Something went wrong',String(e.message||e))}finally{$('exp').disabled=false;$('go').disabled=false}}
 // HQ customers from the real database (owner email only)
 async function hostUsers(){const t=$('usTbl');t.dataset.live='1';
