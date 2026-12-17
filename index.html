@@ -1471,7 +1471,7 @@ async function falExport(need){const out=$('outmsg'),fail=(t,m)=>{out.textConten
  }catch(e){fail('Something went wrong',falErrText(e))}finally{$('exp').disabled=false;$('go').disabled=false}}
 
 $('exp').onclick=async()=>{
- $('out').hidden=false;
+ $('out').hidden=false;const om=$('outmsg');if(!om._w){om._w=1;new MutationObserver(()=>{const t=om.textContent;if(t&&!bIv&&$('busy').hidden&&/^(Not enough|On the|Turn on|This browser|Framely is under)/.test(t))busyEnd(false,t.startsWith('Not enough')?'Not enough credits':t.startsWith('On the')?'Clip is longer than your plan allows':'Cannot export yet',t,/credits|plan/i.test(t)?'<a class="btn primary" style="color:#fff" href="#plans">See plans</a><br>':'')}).observe(om,{childList:true,characterData:true,subtree:true})}
  if(!window.MediaRecorder||!cv.captureStream){$('outmsg').textContent='This browser cannot export video.';return}
  if(!S.segs.some(s=>s.on)){$('outmsg').textContent='Turn on at least one segment first.';return}
  if(admCfg().sw.maint){$('outmsg').textContent='Framely is under maintenance for a few minutes. Exports are paused; please try again soon.';return}
