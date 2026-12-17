@@ -16,8 +16,11 @@ export default async function handler(req, res) {
       const j = await r.json(); return send(res, 200, { upload_url: j.upload_url, file_url: j.file_url });
     }
     if (b.action === 'submit') {
-      const seconds = Math.max(1, Math.min(20, Number(b.seconds) || 0));
-      const url = String(b.video_url || '');
+      const full = Math.max(0.5, Number(b.full) || 0);
+      const start = Math.max(0, Math.min(full, Number(b.start) || 0));
+      const end = Math.min(full, start + 20, Number(b.end) || full);
+      const seconds = Math.max(0.5, end - start);
+      let url = String(b.video_url || '');
       if (!/^https:\/\/[\w.-]*fal\.media\//.test(url)) return send(res, 400, { error: 'Upload the video first.' });
       const credits = Math.ceil(seconds * RATE_AI);
       const res2 = ['480p', '720p', '1080p'].includes(b.resolution) ? b.resolution : '720p';
@@ -26,6 +29,12 @@ export default async function handler(req, res) {
       let bal;
       try { bal = await rpc('spend_credits', { uid: user.id, amount: credits, note: `Smart Reframe · AI scene · ${seconds.toFixed(1)} s · ${res2}`, tool: 'Smart Reframe', model: 'ltx' }); }
       catch (e) { return send(res, 402, { error: e.message === 'not_enough_credits' ? `Not enough credits: this needs ${credits}.` : e.message }); }
+      if (start > 0.05 || end < full - 0.05) { // cut the chosen 20 s (keeps picture and sound)
+        const t = await fetch('https://fal.run/fal-ai/workflow-utilities/trim-video', { method: 'POST', headers: falAuth(), body: JSON.stringify({ video_url: url, start_time: +start.toFixed(3), end_time: +end.toFixed(3) }) });
+        const tj = t.ok ? await t.json().catch(() => ({})) : {};
+        if (!tj.video || !tj.video.url) { await rpc('spend_credits', { uid: user.id, amount: -credits, note: 'Refund · could not cut the video', tool: 'Smart Reframe', model: 'ltx' }); return send(res, 502, { error: 'Could not cut your 20 seconds. Credits refunded. Try again.' }); }
+        url = tj.video.url;
+      }
       const q = await fetch('https://queue.fal.run/' + FAL_EP, { method: 'POST', headers: falAuth(), body: JSON.stringify({ prompt, video_url: url, aspect_ratio: '16:9', output_resolution: res2, num_frames: frames, frames_per_second: 24, source_scale: 1, video_strength: 1, generate_audio: false }) });
       if (!q.ok) { await rpc('spend_credits', { uid: user.id, amount: -credits, note: 'Refund · fal did not accept the job', tool: 'Smart Reframe', model: 'ltx' }); return send(res, 502, { error: 'fal did not accept the job: ' + (await q.text()).slice(0, 200) }); }
       const j = await q.json();

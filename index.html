@@ -370,6 +370,21 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
 @media(max-width:560px){.busy{gap:8px;padding:12px}.busy .ring{width:40px;height:40px}.busy.done .ring::after,.busy.bad .ring::after{font-size:20px;line-height:40px}.busy .bt{font-size:20px}.busy h4{font-size:16px}.busy .bmsg{font-size:12px}}
 @keyframes bspin{to{transform:rotate(360deg)}}@keyframes bslide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 #outv:not([src]),#outv[src=""]{display:none}
+.trimm{position:fixed;inset:0;z-index:60;background:rgba(5,5,8,.82);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
+.trimm[hidden]{display:none}
+.trimbox{width:min(760px,100%);background:#121217;border:1px solid #ffffff1a;border-radius:18px;padding:20px;display:grid;gap:14px;box-shadow:0 30px 80px #000a}
+.trimbox h3{margin:0;font-size:20px}.trimbox p{margin:0;color:#b9b9c4;font-size:14px}
+.trimv{width:100%;max-height:44vh;background:#000;border-radius:12px;object-fit:contain}
+.tstrip{position:relative;height:64px;border-radius:10px;overflow:hidden;background:#000;touch-action:none;user-select:none}
+.tstrip .fr{position:absolute;inset:0;display:flex}.tstrip .fr img{flex:1 1 0;width:0;height:100%;object-fit:cover;opacity:.95}
+.tstrip .dim{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.66);pointer-events:none}
+.tstrip .win{position:absolute;top:0;bottom:0;border:3px solid #19e3c4;border-radius:8px;box-shadow:0 0 0 1px #000,0 0 22px #19e3c466;cursor:grab;display:flex;align-items:flex-start;justify-content:center}
+.tstrip .win:active{cursor:grabbing}.tstrip .win b{background:#19e3c4;color:#001;font:700 11px/1 system-ui;padding:3px 7px;border-radius:0 0 6px 6px}
+.tstrip .win::before,.tstrip .win::after{content:'';position:absolute;top:50%;width:4px;height:26px;margin-top:-13px;border-radius:3px;background:#19e3c4}.tstrip .win::before{left:-4px}.tstrip .win::after{right:-4px}
+.tstrip .ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}
+.trow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;font:600 13px/1.2 ui-monospace,monospace;color:#cfcfd6}
+.tacts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.lockinfo{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:#19e3c4;background:#19e3c41a;border:1px solid #19e3c455;border-radius:99px;padding:3px 10px;margin-top:6px;cursor:pointer}
 .out{margin-top:10px}
 .out video{width:100%;max-height:300px;background:#000;border-radius:10px}
 @media(max-width:1180px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.studio{grid-template-columns:minmax(0,1fr)}.panel{position:static}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -424,6 +439,14 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
       <p class="note">Prototype: accounts are saved in this browser only. Real Google sign-in is connected when we add the server (Supabase Auth).</p>
     </div></div>
   </div>
+  <div class="trimm" id="trimM" hidden role="dialog" aria-modal="true" aria-labelledby="trimT"><div class="trimbox">
+  <h3 id="trimT">🔒 Pick your 20 seconds</h3>
+  <p id="trimP">Smart Reframe makes up to 20 seconds at a time. Drag the box to choose which part of your video to use.</p>
+  <video class="trimv" id="trimV" muted playsinline></video>
+  <div class="tstrip" id="tStrip"><div class="fr" id="tFr"></div><div class="dim" id="tDimL"></div><div class="dim" id="tDimR"></div><div class="win" id="tWin"><b>20 s</b></div><div class="ph" id="tPh"></div></div>
+  <div class="trow"><span id="tFrom">0:00 → 0:20</span><span id="tTot">Video 0:33 · locked to 20 s</span></div>
+  <div class="tacts"><button class="btn" id="tSound">🔇 Sound off</button><button class="btn" id="tCancel">Upload another video</button><button class="btn primary" id="tOk" style="color:#fff">Use these 20 s</button></div>
+ </div></div>
   <div class="modal" id="gModal" hidden><div class="gpick" role="dialog" aria-label="Sign in with Google">
     <svg width="28" height="28" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
     <h3>Sign in with Google</h3><p>to continue to Framely</p>
@@ -749,7 +772,7 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
       <div class="grp" data-for="reframe" data-dir="v"><p class="step-h">Step 2 · Keep people in frame</p><span class="lbl">Who to follow</span><div class="pills" id="rFocus"><button data-v="all" aria-pressed="true">Everyone</button><button data-v="main">Main person</button></div></div>
       <div class="grp" data-for="reframe" data-dir="v"><div class="rng"><label for="rSmooth">Camera smoothness</label><output id="rSmoothO">Smooth</output></div><input type="range" id="rSmooth" min="1" max="4" value="2"></div>
       <div class="grp" data-for="reframe" data-dir="h"><p class="step-h">Step 2 · Fill the sides</p><div class="pills" id="xFill"><button data-v="ai" aria-pressed="true">AI Scene Recreate</button><button data-v="blur">Blur (quick)</button></div><small class="lbl">AI rebuilds the real room around the subject. Blur is fast and cheap.</small></div>
-      <div class="grp" data-for="reframe" data-dir="h" data-fill="ai"><p class="step-h">Step 3 · AI scene</p><div class="falbox"><b>⚡ fal · LTX 2.3 Quality Outpaint</b><small>Keeps your video in the middle and paints new scene on the left and right, following the scene description below. Up to 20 s per clip. The output keeps your video's own quality: 1080p in gives 1080p out, 720p in gives 720p out. No upscaling.</small><span id="falState" class="falst">Checking fal connection…</span></div><div class="pills" id="xEngine" hidden><button data-v="ltx" aria-pressed="true">LTX</button></div></div>
+      <div class="grp" data-for="reframe" data-dir="h" data-fill="ai"><p class="step-h">Step 3 · AI scene</p><div class="falbox"><b>⚡ fal · LTX 2.3 Quality Outpaint</b><small>Keeps your video in the middle and paints new scene on the left and right, following the scene description below. Up to 20 s per video: if yours is longer, you pick which 20 s to use. Your original sound is kept. The output keeps your video's own quality: 1080p in gives 1080p out, 720p in gives 720p out. No upscaling.</small><span id="falState" class="falst">Checking fal connection…</span></div><div class="pills" id="xEngine" hidden><button data-v="ltx" aria-pressed="true">LTX</button></div></div>
       <div class="grp" data-for="none" hidden><span class="lbl">Resolution</span><div class="pills" id="xRes"><button data-v="720" aria-pressed="true">720p</button><button data-v="1080" title="Pro and Ultra">1080p · Pro</button></div></div>
       <div class="grp" data-for="reframe" data-dir="h" data-fill="ai"><label class="lbl" for="xScene">Scene description (AI fills this in, you can edit)</label><textarea id="xScene" rows="3" placeholder="e.g. A bright home kitchen with white tiles, wooden shelves and a window on the left"></textarea></div>
       <div class="cost" data-for="reframe"><small>Credits for this clip</small><b id="xCost">–</b><small id="xCostNote">Load a clip to see the estimate.</small></div>
@@ -1176,7 +1199,7 @@ function enterTool(t){stop();const prev=tool;tool=t;const T=TOOLS[t];
  $('go').hidden=t==='silence';$('exp').hidden=t!=='silence';$('exp').textContent='⬇ Make & download video';
  $('out').hidden=true;
  if(S.dur){S.aspect=toolAspect();S.ovs=[];S.people=[];
-   if(t==='silence'){liveSilence()}else{S.sil=detect(.12,.6);S.segs=[{start:0,end:S.dur,reason:'Full video (not run yet)',on:true}];$('summary').textContent='Not run yet. Adjust the settings and press "'+T.run+'".';}
+   if(t==='silence'){liveSilence()}else{S.sil=detect(.12,.6);S.segs=winKeep('Full video (not run yet)').map(k=>Object.assign(k,{on:true}));$('summary').textContent='Not run yet. Adjust the settings and press "'+T.run+'".';}
    buildPath();render();seek(S.segs[0].start);status('Video loaded. '+(t==='silence'?'Cuts update live as you move the sliders.':'Press "'+T.run+'" when ready.'))}
  else{$('summary').textContent='No plan yet.';status('Load a video to begin.')}
  updateCost()}
@@ -1227,6 +1250,26 @@ function resetStage(){stop();if(!bIv)$('busy').hidden=true;if(S.url)URL.revokeOb
  Object.assign(S,{owner:'',file:null,url:'',dur:0,vw:0,vh:0,rms:[],sil:[],frames:[],segs:[],ovs:[],people:[],path:[],scene:''});
  v.removeAttribute('src');v.load();tv.removeAttribute('src');tv.load();$('upEmpty').hidden=false;$('upFull').hidden=true;$('drop').hidden=false;cv.hidden=true;$('out').hidden=true;
  $('thumbs').innerHTML='';$('segs').innerHTML='';$('ovs').innerHTML='';$('fOrig').textContent='–';['go','play','exp'].forEach(i=>$(i).disabled=true);$('credLine').textContent='';$('xScene').value=''}
+const MAXS=20;document.body.appendChild($('trimM'));
+function winOn(){return tool==='reframe'&&S.win&&S.dur>MAXS+.05}
+function winKeep(r){return winOn()?[{start:S.win.a,end:S.win.b,reason:r+' · your 20 s'}]:[{start:0,end:S.dur,reason:r}]}
+function lockLabel(){const el=$('lockInfo');if(!el)return;el.hidden=!winOn();if(winOn())el.innerHTML=`🔒 Using ${fmt(S.win.a)} → ${fmt(S.win.b)} (20 s) · change`}
+function openTrim(){return new Promise(done=>{const M=$('trimM'),tv2=$('trimV'),st=$('tStrip'),W=$('tWin'),D=S.dur,len=Math.min(MAXS,D);let a=S.win?S.win.a:0;
+ M.hidden=false;tv2.src=S.url;tv2.muted=true;$('tSound').textContent='🔇 Sound off';$('tFr').innerHTML=S.frames.map(f=>`<img alt="" src="${f.url}">`).join('');$('tTot').textContent=`Video ${fmt(D)} · locked to ${MAXS} s`;
+ const draw=()=>{const L=a/D*100,Wd=len/D*100;W.style.left=L+'%';W.style.width=Wd+'%';$('tDimL').style.cssText=`left:0;width:${L}%`;$('tDimR').style.cssText=`left:${L+Wd}%;right:0`;$('tFrom').textContent=`${fmt(a)} → ${fmt(a+len)}`};
+ const seekTo=()=>{try{tv2.currentTime=a}catch(e){}tv2.play().catch(()=>{})};
+ tv2.ontimeupdate=()=>{if(tv2.currentTime>=a+len-.05||tv2.currentTime<a-.2)tv2.currentTime=a;$('tPh').style.left=(tv2.currentTime/D*100)+'%'};
+ let drag=null;W.onpointerdown=e=>{drag={x:e.clientX,a};W.setPointerCapture(e.pointerId);tv2.pause()};
+ W.onpointermove=e=>{if(!drag)return;const r=st.getBoundingClientRect();a=clamp(drag.a+(e.clientX-drag.x)/r.width*D,0,D-len);draw();tv2.currentTime=a};
+ W.onpointerup=()=>{drag=null;seekTo()};
+ st.onpointerdown=e=>{if(e.target.closest('#tWin'))return;const r=st.getBoundingClientRect();a=clamp((e.clientX-r.left)/r.width*D-len/2,0,D-len);draw();seekTo()};
+ $('tSound').onclick=()=>{tv2.muted=!tv2.muted;$('tSound').textContent=tv2.muted?'🔇 Sound off':'🔊 Sound on'};
+ const close=ok=>{tv2.pause();tv2.removeAttribute('src');tv2.load();M.hidden=true;done(ok?{a,b:a+len}:null)};
+ $('tOk').onclick=()=>close(true);$('tCancel').onclick=()=>close(false);
+ draw();tv2.addEventListener('loadedmetadata',seekTo,{once:true});})}
+async function askWindow(){if(tool!=='reframe'||S.dur<=MAXS+.05){S.win=null;lockLabel();return true}
+ const w=await openTrim();if(!w){if(!S.win){resetStage();VIDS.reframe=null;$('file').value='';$('file').click()}lockLabel();return false}
+ S.win=w;lockLabel();S.segs=winKeep('Not run yet');render&&render();seek(S.win.a);updateCost();return true}
 async function load(f){
  if(S.busy)return;S.busy=true;stop();['go','play','exp'].forEach(i=>$(i).disabled=true);
  if(S.url)URL.revokeObjectURL(S.url);S.frames.forEach(x=>URL.revokeObjectURL(x.url));
@@ -1234,12 +1277,13 @@ async function load(f){
  v.src=S.url;await once(v,'loadedmetadata');
  S.dur=v.duration;S.vw=v.videoWidth;S.vh=v.videoHeight;
  $('drop').hidden=true;cv.hidden=false;$('out').hidden=true;
- tv.src=S.url;tv.play().catch(()=>{});$('upEmpty').hidden=true;$('upFull').hidden=false;$('upName').textContent=f.name;$('upInfo').textContent=`${S.vw}×${S.vh} · ${S.vw>=S.vh?'horizontal 16:9':'vertical 9:16'} · ${fmt(S.dur)}`;$('fOrig').textContent=fmt(S.dur);
+ tv.src=S.url;tv.play().catch(()=>{});$('upEmpty').hidden=true;$('upFull').hidden=false;$('upName').textContent=f.name;if(!$('lockInfo'))$('upInfo').insertAdjacentHTML('afterend','<button type="button" class="lockinfo" id="lockInfo" hidden></button>');$('upInfo').textContent=`${S.vw}×${S.vh} · ${S.vw>=S.vh?'horizontal 16:9':'vertical 9:16'} · ${fmt(S.dur)}`;$('fOrig').textContent=fmt(S.dur);
  status('Reading frames…');await grabFrames();
  status('Reading the audio…');await readAudio();
- ['go','play','exp'].forEach(i=>$(i).disabled=false);S.busy=false;
+ ['go','play','exp'].forEach(i=>$(i).disabled=false);S.busy=false;S.win=null;
  setPill('rDir',S.vw>=S.vh?'v':'h');
  enterTool(tool);
+ if(tool==='reframe'&&S.dur>MAXS+.05){S.win={a:0,b:MAXS};await askWindow()}
 }
 async function grabFrames(){
  const n=clamp(Math.round(S.dur/2),6,12),c=document.createElement('canvas');
@@ -1280,6 +1324,7 @@ function liveSilence(){const sens=+$('sSens').value,minLen=$('sMin').value/10,pa
 /* ---------- AI run ---------- */
 function goLabel(){if(tool!=='reframe')return;const ai=pill('rDir')==='h'&&pill('xFill')==='ai';$('go').textContent=ai?'✨ Generate':TOOLS.reframe.run}
 document.addEventListener('click',e=>{if(e.target.closest('#rDir,#xFill'))setTimeout(goLabel,0)});window.addEventListener('hashchange',()=>setTimeout(goLabel,50));setTimeout(goLabel,300);
+document.addEventListener('click',e=>{if(e.target.closest('#lockInfo'))askWindow()});
 $('go').onclick=async()=>{const ai=tool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai';await run();if(!S.busy&&!$('exp').disabled)$('exp').click()};
 async function askAI(ask){const sample=await sampleP;if(!sample)return null;
  let images=[];try{const lim=await sample.limits();if(lim&&lim.images)images=S.frames.map(f=>f.blob)}catch(e){}
@@ -1320,7 +1365,7 @@ ${VID()}
 Return ONLY a JSON object: {"summary": "1 to 2 short sentences: what the AI will add on the left and right", "scene": "a detailed English description of the full environment around the subject: room or place, walls, objects, light direction, colours; for an outpainting model", "risk": "low" | "medium" | "high"  (how hard the outpaint is: moving camera, crowds, text = higher)}`);
   if(!pl)pl={summary:'Offline mode: AI not connected. The preview extends the edges so you can judge the framing; the full version rebuilds the scene with AI.',scene:''};
   if(pl.scene)$('xScene').value=pl.scene}
-  pl.keep=[{start:0,end:S.dur,reason:'Full video, widened to 16:9'}];
+  pl.keep=winKeep('Full video, widened to 16:9');
  }
  else if(tool==='reframe'){
   status('Finding people in the frames… (10 to 30 sec)');
@@ -1329,7 +1374,7 @@ ${VID()}
 {{FRAMES}}
 Return ONLY a JSON object: {"summary": "1 short sentence: how many people and where they are", ${PEOPLE}}`);
   if(!pl)pl={summary:'Offline mode: AI not connected, so this uses a centre crop. Connect AI to track people.',people:[]};
-  pl.keep=[{start:0,end:S.dur,reason:'Full video, reframed to 9:16'}];
+  pl.keep=winKeep('Full video, reframed to 9:16');
  }
  apply(pl);S.busy=false;$('go').disabled=false;updateCost();
 }
@@ -1444,37 +1489,41 @@ function busyEnd(ok,title,msg,html){clearInterval(bIv);bIv=0;const b=$('busy');b
 function falFailed(o){const s=JSON.stringify(o).toLowerCase();return /"status":"(failed|error|cancelled)"/.test(s)||/"outcome":"(failed|error|cancelled)"/.test(s)}
 function falErrText(e){const c=e&&(e.code||e.name)||'',m=e&&e.message||String(e);return c==='server_not_connected'||/not.?connected/i.test(m)?'The fal connector is not connected for you. Turn on the fal connector in claude.ai settings, then try again.':/denied|consent|not_granted/i.test(c+m)?'Permission to use fal was not given. Press Export again and allow it.':/billing|balance|credit/i.test(m)?'Your fal account needs more balance. Top up on fal, then try again.':'fal error: '+m.slice(0,240)}
 async function falState(){const el=$('falState');if(!el)return;const m=await getMcp();el.textContent=m?'● Connected to your fal account (owner test mode)':'○ fal not connected in this view. The real AI scene runs when the owner opens this on claude.ai with the fal connector on. You still see the preview here.';el.className='falst '+(m?'ok':'off')}
+const TRIM_EP='fal-ai/workflow-utilities/trim-video',JOIN_EP='fal-ai/ffmpeg-api/merge-videos',PART=20;
+function outUrl(o){const v=deepFind(o,x=>x.video&&typeof x.video==='object'&&typeof x.video.url==='string'&&/^https:\/\//.test(x.video.url));return v?v.video.url:null}
+async function falRun(m,ep,input,tag,onWait){const key='framely-'+tag+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const sub=asObj((await m.callTool(FAL_SRV,'submit_jobs',{requests:[{index:0,endpoint_id:ep,input,submission_key:key}],user_intent:'Framely Smart Reframe: turn my vertical video into horizontal 16:9 and keep my original sound'})).payload);
+ const job=deepFind(sub,o=>typeof o.request_id==='string');if(!job)throw new Error('fal did not accept the job: '+JSON.stringify(sub).slice(0,200));
+ const hd={index:0,endpoint_id:job.endpoint_id||ep,request_id:job.request_id};if(job.status_url)hd.status_url=job.status_url;if(job.response_url)hd.response_url=job.response_url;
+ const t0=Date.now();for(let n=0;;n++){if(Date.now()-t0>25*60e3)throw new Error('fal is taking longer than 25 minutes (job '+hd.request_id+').');
+  const w=asObj((await m.callTool(FAL_SRV,'wait_for_jobs',{jobs:[hd],timeout_seconds:40})).payload);const u=outUrl(w);if(u)return u;
+  if(falFailed(w))throw new Error('fal could not finish this step: '+JSON.stringify(w).slice(0,200));if(onWait)onWait(n);await new Promise(r=>setTimeout(r,3000))}}
 async function falExport(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=m;busyEnd(false,t,m)};
  busy('Connecting to fal',0,'Checking your fal connector…');const m=await getMcp();
  if(!m){fail('fal is not connected','fal is not connected here, so the real AI scene cannot run. Open this on claude.ai as the owner with the fal connector on.');return}
- if(S.dur>20.2){fail('Clip is too long',`The AI scene works on clips up to 20 s for now. This clip is ${fmt(S.dur)}. Trim it and upload again.`);return}
+ const A=winOn()?S.win.a:0,B=winOn()?S.win.b:Math.min(S.dur,MAXS),CL=B-A;
  if(S.file.size>45e6){fail('File is too big','Please use a file under 45 MB for now (this one is '+(S.file.size/1e6).toFixed(0)+' MB).');return}
- const short=Math.min(S.vw,S.vh),res=short>=1000?'1080p':short>=700?'720p':'480p',frames=Math.min(481,Math.max(9,Math.round(S.dur*24/8)*8+1)),prompt=($('xScene').value.trim()||'The same scene, extended naturally to the left and right, same place, same light, same camera, realistic.');
+ const short=Math.min(S.vw,S.vh),res=short>=1000?'1080p':short>=700?'720p':'480p',prompt=($('xScene').value.trim()||'The same scene, extended naturally to the left and right, same place, same light, same camera, realistic.');
+ const n=1,L=CL,frames=s=>Math.min(481,Math.max(9,Math.round(s*24/8)*8+1));
  $('exp').disabled=true;$('go').disabled=true;const t0=Date.now(),say=(t,st,msg)=>{busy(t,st,msg);out.textContent=`${t} (${Math.round((Date.now()-t0)/1000)} s). Keep this tab open.`};
  try{say('Uploading your video',0,`Sending ${(S.file.size/1e6).toFixed(1)} MB to fal. If a permission box appears, press Allow.`);
   const data=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=()=>no(fr.error);fr.readAsDataURL(S.file)});
-  const key='framely-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-  const sub=asObj((await m.callTool(FAL_SRV,'submit_jobs',{requests:[{index:0,endpoint_id:FAL_EP,input:{prompt,video_url:data,aspect_ratio:'16:9',output_resolution:res,num_frames:frames,frames_per_second:24,source_scale:1,video_strength:1,generate_audio:false},submission_key:key}],user_intent:'Framely Smart Reframe: turn my vertical video into horizontal 16:9, same quality as the upload'})).payload);
-  const job=deepFind(sub,o=>typeof o.request_id==='string');
-  if(!job){fail('fal did not accept the job',JSON.stringify(sub).slice(0,240));return}
-  const handle={index:0,endpoint_id:job.endpoint_id||FAL_EP,request_id:job.request_id};if(job.status_url)handle.status_url=job.status_url;if(job.response_url)handle.response_url=job.response_url;
-  let url=findVideoUrl(sub),n=0;
-  while(!url){if(Date.now()-t0>25*60e3){fail('Still running on fal','fal is taking longer than 25 minutes. The job is saved on fal (id '+handle.request_id+').');return}
-   say(n?'AI is painting the new scene':'Waiting for fal',n?2:1,`${res} · ${fmt(S.dur)} clip · usually 1 to 4 minutes. Keep this tab open.`);n++;
-   const w=asObj((await m.callTool(FAL_SRV,'wait_for_jobs',{jobs:[handle],timeout_seconds:40})).payload);url=findVideoUrl(w);
-   if(!url&&falFailed(w)){fail('fal could not make this video',JSON.stringify(w).slice(0,240));return}
-   if(!url)await new Promise(r=>setTimeout(r,4000))}
+  // one upload: a full-length "trim" gives us a fal link for the original (picture + sound)
+  const src=await falRun(m,TRIM_EP,{video_url:data,start_time:+A.toFixed(3),end_time:+B.toFixed(3)},'src');
+  let parts=[src];
+  if(n>1){say(`Splitting into ${n} parts`,1,`Your ${fmt(S.dur)} video becomes ${n} parts of ${fmt(L)} each (fal makes up to 20 s at a time).`);
+   parts=await Promise.all([...Array(n)].map((_,i)=>falRun(m,TRIM_EP,{video_url:src,start_time:+(i*L).toFixed(3),end_time:+Math.min(S.dur,(i+1)*L).toFixed(3)},'cut'+i)))}
+  let done=0;say('AI is painting the new scene',2,n>1?`Painting ${n} parts at the same time · usually 1 to 4 minutes.`:`${res} · ${fmt(CL)} clip · usually 1 to 4 minutes.`);
+  const ai=await Promise.all(parts.map((u,i)=>falRun(m,FAL_EP,{prompt,video_url:u,aspect_ratio:'16:9',output_resolution:res,num_frames:frames(L),frames_per_second:24,source_scale:1,video_strength:1,generate_audio:false},'ai'+i).then(r=>{done++;if(n>1)say('AI is painting the new scene',2,`${done} of ${n} parts done…`);return r})));
+  let vid=ai[0];
+  if(n>1){say('Joining the parts',2,`Putting ${n} parts back into one video…`);vid=await falRun(m,JOIN_EP,{video_urls:ai,target_fps:24},'join')}
   say('Adding your original sound',2,'Putting your own audio back on the new video…');
-  try{const ms=asObj((await m.callTool(FAL_SRV,'submit_jobs',{requests:[{index:0,endpoint_id:MERGE_EP,input:{video_url:url,audio_url:data},submission_key:key+'-a'}],user_intent:'Framely: keep the original sound of my video on the reframed video'})).payload);
-   const mj=deepFind(ms,o=>typeof o.request_id==='string');let au=findVideoUrl(ms);
-   if(mj){const mh={index:0,endpoint_id:mj.endpoint_id||MERGE_EP,request_id:mj.request_id};if(mj.status_url)mh.status_url=mj.status_url;if(mj.response_url)mh.response_url=mj.response_url;
-    for(let i=0;!au&&i<15;i++){const w=asObj((await m.callTool(FAL_SRV,'wait_for_jobs',{jobs:[mh],timeout_seconds:30})).payload);au=findVideoUrl(w);if(!au&&falFailed(w))break}}
-   if(au)url=au;else soundLost=true}catch(e){soundLost=true}
-  setCredits(credits()-need,'use',`Smart Reframe · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(S.dur)} · AI scene (fal) ${res}`,{tool:'Smart Reframe',model:'ltx'});addFalUsage(S.dur*FAL.s720);updateCost();
-  if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:S.dur,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
+  let url=vid,soundOk=true;try{url=await falRun(m,MERGE_EP,{video_url:vid,audio_url:src},'snd')}catch(e){soundOk=false}
+  setCredits(credits()-need,'use',`Smart Reframe · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(CL)}${A?' (from '+fmt(A)+')':''} · AI scene (fal) ${res}`,{tool:'Smart Reframe',model:'ltx'});addFalUsage(CL*FAL.s720);updateCost();
+  if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:CL,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
   const safe=/^https:\/\//.test(url)?url:'',link=`<a class="btn primary" style="color:#fff" href="${esc(safe)}" target="_blank" rel="noopener">▶ Open / download the video</a>`;
   out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}). ${need.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br>${link}`;
-  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · ${soundLost?'⚠ the original sound could not be added this time':'with your original sound'} · took ${Math.round((Date.now()-t0)/1000)} s. Download it; the link stays live for a few days.`,link+'<br>');soundLost=false;
+  busyEnd(true,'Your AI video is ready',`16:9 · ${res} · ${soundOk?'with your original sound':'⚠ the original sound could not be added this time'} · took ${Math.round((Date.now()-t0)/1000)} s. Download it; the link stays live for a few days.`,link+'<br>');
  }catch(e){fail('Something went wrong',falErrText(e))}finally{$('exp').disabled=false;$('go').disabled=false}}
 
 $('exp').onclick=async()=>{
@@ -1554,7 +1603,7 @@ async function hostInit(){
 function hostSpend(need,note,tool){if(!HOSTED||!need)return;api('credits',{action:'spend',amount:need,note,tool}).then(j=>{if(typeof j.balance==='number'){store.set(ukey('aid.credits'),j.balance);meter()}}).catch(()=>{})}
 // AI scene (vertical to horizontal) through our server. The fal key never reaches the browser.
 async function hostFal(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=m;busyEnd(false,t,m)};
- if(S.dur>20.2){fail('Clip is too long',`The AI scene works on clips up to 20 s for now. This clip is ${fmt(S.dur)}. Trim it and upload again.`);return}
+ const A=winOn()?S.win.a:0,B=winOn()?S.win.b:Math.min(S.dur,MAXS);
  if(S.file.size>200e6){fail('File is too big','Please use a file under 200 MB.');return}
  const short=Math.min(S.vw,S.vh),res=short>=1000?'1080p':short>=700?'720p':'480p',prompt=$('xScene').value.trim();
  $('exp').disabled=true;$('go').disabled=true;const t0=Date.now(),say=(t,st,msg)=>{busy(t,st,msg);out.textContent=`${t} (${Math.round((Date.now()-t0)/1000)} s). Keep this tab open.`};
@@ -1562,12 +1611,12 @@ async function hostFal(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=
   const up=await api('fal',{action:'upload',name:S.file.name||'video.mp4',type:S.file.type||'video/mp4'});
   const put=await fetch(up.upload_url,{method:'PUT',headers:{'Content-Type':S.file.type||'video/mp4'},body:S.file});if(!put.ok)throw new Error('Upload failed ('+put.status+'). Try again.');
   say('Starting the AI',1,'Taking credits and sending the job.');
-  const sub=await api('fal',{action:'submit',video_url:up.file_url,seconds:S.dur,prompt,resolution:res});
+  const sub=await api('fal',{action:'submit',video_url:up.file_url,start:A,end:B,full:S.dur,prompt,resolution:res});
   store.set(ukey('aid.credits'),sub.balance);meter();
   let st;while(true){if(Date.now()-t0>25*60e3){fail('Still running','The AI is taking longer than 25 minutes. Check your dashboard later.');return}
    await new Promise(r=>setTimeout(r,5000));st=await api('fal',{action:'status',request_id:sub.request_id});
    if(st.status==='done'||st.status==='failed')break;
-   if(st.step==='sound')say('Adding your original sound',2,'Putting your own audio back on the new video…');else if(st.status==='running')say('AI is painting the new scene',2,`${res} · ${fmt(S.dur)} clip · usually 1 to 4 minutes.`);else say('Waiting in the AI queue',1,st.position!=null?'Position '+st.position+' in the queue.':'Your job is next.')}
+   if(st.step==='sound')say('Adding your original sound',2,'Putting your own audio back on the new video…');else if(st.status==='running')say('AI is painting the new scene',2,`${res} · ${fmt(B-A)} clip · usually 1 to 4 minutes.`);else say('Waiting in the AI queue',1,st.position!=null?'Position '+st.position+' in the queue.':'Your job is next.')}
   const {data}=await sb.auth.getSession();if(data.session)await hostSync(data.session);meter();updateCost();
   if(st.status==='failed'){fail('The AI could not make this video',st.error||'Your credits were refunded.');return}
   if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:S.dur,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
