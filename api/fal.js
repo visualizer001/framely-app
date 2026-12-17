@@ -1,4 +1,4 @@
-import { send, readJson, getUser, rpc, db, falAuth, FAL_EP, RATE_AI } from './_lib.js';
+import { send, readJson, getUser, rpc, db, falAuth, FAL_EP, RATE_AI, LONG_EP, LONG_ON, RATE_LONG } from './_lib.js';
 const MERGE_EP = 'fal-ai/ffmpeg-api/merge-audio-video';
 // One endpoint, three steps: upload (signed URL), submit (charges credits), status (refunds on failure).
 export default async function handler(req, res) {
@@ -18,11 +18,13 @@ export default async function handler(req, res) {
     if (b.action === 'submit') {
       const full = Math.max(0.5, Number(b.full) || 0);
       const start = Math.max(0, Math.min(full, Number(b.start) || 0));
-      const end = Math.min(full, start + 20, Number(b.end) || full);
+      const MAX = LONG_ON ? 60 : 20;
+      const end = Math.min(full, start + MAX, Number(b.end) || full);
       const seconds = Math.max(0.5, end - start);
       let url = String(b.video_url || '');
       if (!/^https:\/\/[\w.-]*fal\.media\//.test(url)) return send(res, 400, { error: 'Upload the video first.' });
-      const credits = Math.ceil(seconds * RATE_AI);
+      const LONG = seconds > 20.05, EP = LONG ? LONG_EP : FAL_EP;
+      const credits = Math.ceil(seconds * (LONG ? RATE_LONG : RATE_AI));
       const res2 = ['480p', '720p', '1080p'].includes(b.resolution) ? b.resolution : '720p';
       const prompt = String(b.prompt || '').slice(0, 600) || 'The same scene, extended naturally to the left and right, same place, same light, same camera, realistic.';
       const frames = Math.min(481, Math.max(9, Math.round(seconds * 24 / 8) * 8 + 1));
@@ -35,17 +37,18 @@ export default async function handler(req, res) {
         if (!tj.video || !tj.video.url) { await rpc('spend_credits', { uid: user.id, amount: -credits, note: 'Refund · could not cut the video', tool: 'Smart Reframe', model: 'ltx' }); return send(res, 502, { error: 'Could not cut your 20 seconds. Credits refunded. Try again.' }); }
         url = tj.video.url;
       }
-      const q = await fetch('https://queue.fal.run/' + FAL_EP, { method: 'POST', headers: falAuth(), body: JSON.stringify({ prompt, video_url: url, aspect_ratio: '16:9', output_resolution: res2, num_frames: frames, frames_per_second: 24, source_scale: 1, video_strength: 1, generate_audio: false }) });
+      const input = LONG ? { video_url: url, aspect_ratio: '16:9', resolution: res2 === '1080p' ? '1080p' : '720p' } : { prompt, video_url: url, aspect_ratio: '16:9', output_resolution: res2, num_frames: frames, frames_per_second: 24, source_scale: 1, video_strength: 1, generate_audio: false };
+      const q = await fetch('https://queue.fal.run/' + EP, { method: 'POST', headers: falAuth(), body: JSON.stringify(input) });
       if (!q.ok) { await rpc('spend_credits', { uid: user.id, amount: -credits, note: 'Refund · fal did not accept the job', tool: 'Smart Reframe', model: 'ltx' }); return send(res, 502, { error: 'fal did not accept the job: ' + (await q.text()).slice(0, 200) }); }
       const j = await q.json();
-      await db('jobs', { method: 'POST', body: JSON.stringify({ user_id: user.id, request_id: j.request_id, endpoint: FAL_EP, credits, seconds, status: 'queued', source_url: b.sound === false ? null : url }) });
+      await db('jobs', { method: 'POST', body: JSON.stringify({ user_id: user.id, request_id: j.request_id, endpoint: EP, credits, seconds, status: 'queued', source_url: b.sound === false ? null : url }) });
       return send(res, 200, { request_id: j.request_id, credits, balance: bal });
     }
     if (b.action === 'status') {
       const rows = await db(`jobs?request_id=eq.${encodeURIComponent(b.request_id || '')}&user_id=eq.${user.id}&select=*`);
       const job = rows && rows[0]; if (!job) return send(res, 404, { error: 'Job not found.' });
       if (job.status === 'done') return send(res, 200, { status: 'done', video_url: job.video_url });
-      const base = 'https://queue.fal.run/' + FAL_EP.split('/').slice(0, 2).join('/') + '/requests/' + job.request_id;
+      const base = 'https://queue.fal.run/' + (job.endpoint || FAL_EP).split('/').slice(0, 2).join('/') + '/requests/' + job.request_id;
       const s = await fetch(base + '/status', { headers: falAuth() }); const sj = s.ok ? await s.json() : { status: 'UNKNOWN' };
       if (job.merge_id) { // step 2: put the original sound back
         const mb = 'https://queue.fal.run/fal-ai/ffmpeg-api/requests/' + job.merge_id;

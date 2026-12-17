@@ -452,7 +452,7 @@ body[data-tool=reframe] .card.rep{display:none}
     </div></div>
   </div>
   <div class="trimm" id="trimM" hidden role="dialog" aria-modal="true" aria-labelledby="trimT"><div class="trimbox">
-  <h3 id="trimT">🔒 Pick your 20 seconds</h3>
+  <h3 id="trimT">🔒 Pick your part</h3>
   <p id="trimP">Smart Reframe makes up to 20 seconds at a time. Drag the box to choose which part of your video to use.</p>
   <video class="trimv" id="trimV" muted playsinline></video>
   <div class="tstrip" id="tStrip"><div class="fr" id="tFr"></div><div class="dim" id="tDimL"></div><div class="dim" id="tDimR"></div><div class="win" id="tWin"><b>20 s</b></div><div class="ph" id="tPh"></div></div>
@@ -719,6 +719,7 @@ body[data-tool=reframe] .card.rep{display:none}
           <label class="hqsw">"Continue with Google" button<input type="checkbox" class="tgl" id="swGoogle"></label>
           <label class="hqsw">Watermark on Free and Basic<input type="checkbox" class="tgl" id="swWm"></label>
           <label class="hqsw">Maintenance mode (pause all exports)<input type="checkbox" class="tgl" id="swMaint"></label>
+          <label class="hqsw">Long AI videos up to 60 s (21–60 s go to LTX 2.3 Reframe automatically, 30 credits/s)<input type="checkbox" class="tgl" id="swLong"></label>
           <div class="hqrow"><button class="hqbtn pri" id="cfgSave">Save switches</button><span class="hqok" id="cfgSaved" hidden>Saved ✓</span></div></div>
         <div class="hqpanel"><h2>Demo data <small>fill the console with sample customers to show it</small></h2>
           <div class="hqrow"><button class="hqbtn" id="dmAdd">Add 12 sample customers</button><button class="hqbtn" id="dmDel">Remove sample customers</button><span class="hqok" id="dmOk" hidden></span></div></div>
@@ -888,7 +889,7 @@ function loadPrefs(){$('pName').value=prefs.name;$('pBrand').value=prefs.brand;$
  $('hello').textContent=prefs.name?`Vanakkam, ${prefs.name}`:'Welcome to Framely'}
 $('pSave').onclick=()=>{Object.assign(prefs,{name:$('pName').value.trim(),brand:$('pBrand').value.trim(),lang:$('pLang').value,format:$('pFormat').value,hook:$('pHook').checked,sil:$('pSil').checked});store.set('aid.prefs',prefs);loadPrefs();$('pSaved').hidden=false;setTimeout(()=>$('pSaved').hidden=true,1800)};
 /* ---------- credits ---------- */
-const CR={crop:1,director:2,ltx720:15,ltx1080:15};
+const CR={crop:1,director:2,ltx720:15,ltx1080:15,ltxLong:30};
 const PLANS=[
  {id:'basic',n:'Basic',inr:499,cr:500,ai:60,res:720,wm:1,jobs:1,extra:99,feat:['500 credits every month (≈ 33 s of AI Scene Recreate, or 8 min of Reframe crop)','All studios: AI Director, Smart Reframe, Silence Cutter','Export in your video\'s own quality','AI clips up to 1 min','Small Framely watermark','1 job at a time']},
  {id:'pro',n:'Pro',inr:1299,cr:1400,ai:120,res:1080,wm:0,jobs:2,extra:99,hot:1,feat:['1,400 credits every month (≈ 93 s of AI Scene Recreate)','Everything in Basic','No watermark','AI clips up to 2 min','Captions in 10+ Indian languages (soon)','2 jobs at a time']},
@@ -1040,7 +1041,7 @@ function renderAdmin(){const c=admCfg(),st=falStats(),U=allUsers(),J=allJobs(),P
   const A=c.alert;$('alMin').value=A.min;$('alDays').value=A.days;$('alMail').value=A.email||(c.owner?c.owner.email:'');$('alPush').checked=A.push;$('alEm').checked=A.mail;
   $('alPushNote').textContent=!('Notification' in window)?'This browser cannot show notifications. On your phone, add the console to your home screen first.':Notification.permission==='denied'?'Notifications are blocked for this site in the browser settings.':'For phone alerts: open the console on your phone, add it to the home screen, then turn this on.';
   $('alLog').innerHTML=logHTML(c.log.filter(l=>l.s!=='chg'))}
- if(hqSec==='settings'){$('swSign').checked=c.sw.signup;$('swGoogle').checked=c.sw.google;$('swWm').checked=c.sw.wm;$('swMaint').checked=c.sw.maint;$('ownInfo').textContent='Signed in as '+(c.owner?c.owner.email:'');}
+ if(hqSec==='settings'){$('swSign').checked=c.sw.signup;$('swGoogle').checked=c.sw.google;$('swWm').checked=c.sw.wm;$('swMaint').checked=c.sw.maint;$('swLong').checked=!!c.sw.long;$('ownInfo').textContent='Signed in as '+(c.owner?c.owner.email:'');}
  if(hqSec==='activity')$('actLog').innerHTML=logHTML(c.log)}
 function logHTML(L){return L.length?L.map(l=>`<li class="${l.s}"><small>${new Date(l.t).toLocaleString('en-IN')}</small>${esc(l.msg)}</li>`).join(''):'<li><small>Nothing yet</small>Alerts and changes show here.</li>'}
 function jobRows(J){return J.length?'<thead><tr><th>Time</th><th>Customer</th><th>Job</th><th>Credits</th><th>fal cost</th><th>Margin</th></tr></thead><tbody>'+J.map(j=>{const cost=jobCost(j)*FAL.usdInr,rev=-j.cr*.83;return`<tr><td>${new Date(j.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</td><td>${esc(j.user)}</td><td>${esc(j.note||'')}</td><td>${(-j.cr).toLocaleString('en-IN')}</td><td>${cost?r0(cost):'₹0'}</td><td class="${rev-cost<0?'neg':'pos'}">${r0(rev-cost)}</td></tr>`}).join('')+'</tbody>':'<tbody><tr><td>No AI jobs yet.</td></tr></tbody>'}
@@ -1069,7 +1070,7 @@ $('usTbl').addEventListener('click',e=>{const g=e.target.closest('[data-gift]'),
  else if(s){const m=s.dataset.sus;c.suspended=c.suspended||[];const i=c.suspended.indexOf(m);if(i>=0)c.suspended.splice(i,1);else c.suspended.push(m);addLog(c,'chg',`${m} ${i>=0?'unpaused':'paused'}.`)}else return;saveAdm(c);renderAdmin()});
 $('plSave').onclick=()=>{const c=admCfg();c.over=Object.assign({},c.over||{},{plans:[...$('plTbl').querySelectorAll('tr[data-id]')].map(tr=>{const o={id:tr.dataset.id};tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=Math.max(0,Math.round(+i.value||0)));o.ai=Math.max(10,o.ai);return o}),rates:Object.assign({},CR),v:2});c.freeCr=Math.max(0,Math.round(+$('plFree').value||0));addLog(c,'chg','Plans and prices updated.');saveAdm(c);applyCfg();renderAdmin();flash('plOk')};
 $('plReset').onclick=()=>{const c=admCfg();c.over={plans:DEFP,rates:DEFR,v:2};c.freeCr=30;addLog(c,'chg','Plans reset to defaults.');saveAdm(c);applyCfg();renderAdmin()};
-$('cfgSave').onclick=()=>{const c=admCfg();c.sw={signup:$('swSign').checked,google:$('swGoogle').checked,wm:$('swWm').checked,maint:$('swMaint').checked};addLog(c,'chg','App switches changed.');saveAdm(c);applyCfg();flash('cfgSaved')};
+$('cfgSave').onclick=()=>{const c=admCfg();c.sw={signup:$('swSign').checked,google:$('swGoogle').checked,wm:$('swWm').checked,maint:$('swMaint').checked,long:$('swLong').checked};addLog(c,'chg','App switches changed.');saveAdm(c);applyCfg();flash('cfgSaved')};
 $('ownSave').onclick=async()=>{const pw=$('ownPw').value;if(pw.length<8)return;const c=admCfg();c.owner.hp=await hashPw('admin:'+pw);addLog(c,'chg','Owner password changed.');saveAdm(c);$('ownPw').value='';flash('ownOk')};
 const DEMO=[['Arun Kumar','arun.k'],['Priya Raman','priya.r'],['Vignesh S','vignesh.s'],['Divya Menon','divya.m'],['Karthik R','karthik.r'],['Meena Lakshmi','meena.l'],['Sathish V','sathish.v'],['Anitha J','anitha.j'],['Rahul Nair','rahul.n'],['Lavanya P','lavanya.p'],['Suresh Babu','suresh.b'],['Keerthana M','keerthana.m']];
 $('dmAdd').onclick=()=>{const acc=store.get('aid.accounts',{});let seed=11;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
@@ -1202,7 +1203,7 @@ $('chips').innerHTML=CHIPS.map((c,i)=>`<button class="chip" data-i="${i}">${esc(
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(b){$('prompt').value=CHIPS[+b.dataset.i];$('prompt').focus()}};
 
 function toolAspect(){if(tool==='director')return pill('dFormat');if(tool==='reframe')return pill('rDir')==='h'?'16:9':'9:16';return'orig'}
-function showGroups(){document.querySelectorAll('[data-for]').forEach(el=>el.hidden=el.dataset.for!==tool||(el.dataset.dir&&el.dataset.dir!==pill('rDir'))||(el.dataset.fill&&el.dataset.fill!==pill('xFill')))}
+function showGroups(){document.querySelectorAll('[data-for]').forEach(el=>el.hidden=el.dataset.for!==tool||(el.dataset.dir&&el.dataset.dir!==pill('rDir'))||(el.dataset.fill&&el.dataset.fill!==pill('xFill'))||(el.dataset.fill==='ai'&&S.dur&&clipLen()>SHORT_MAX+.05))}
 function enterTool(t){stop();const prev=tool;tool=t;const T=TOOLS[t];
  if(S.owner&&S.owner!==t&&!S.busy){resetStage();if(VIDS[t]){setTimeout(()=>load(VIDS[t]),0)}}
  $('sKick').textContent=T.kick;$('sName').textContent=T.name;$('sTag').textContent=T.tag;$('sArt').innerHTML=`<img src="img/${t}.jpg" alt="">`;
@@ -1231,10 +1232,10 @@ function silenceLabels(){$('sSensO').textContent=['Very low','Very low','Low','L
 /* ---------- cost (Scene Recreate) ---------- */
 function aiFill(){return S.dur&&outSize()[0]/outSize()[1]>S.vw/S.vh+.01}
 const aiScene=()=>tool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai';
-function rateNow(){if(tool==='silence')return 0;if(tool==='reframe'){if(!aiFill())return CR.crop;if(pill('xFill')==='blur')return CR.crop;return CR.ltx720}
+function rateNow(){if(tool==='silence')return 0;if(tool==='reframe'){if(!aiFill())return CR.crop;if(pill('xFill')==='blur')return CR.crop;return clipLen()>SHORT_MAX+.05?CR.ltxLong:CR.ltx720}
  if(aiFill())return CR.ltx720;return CR.director}
 const sndMode=()=>pill('oSnd')||'both';
-const clipLen=()=>winOn()?S.win.b-S.win.a:Math.min(S.dur,MAXS);
+const clipLen=()=>winOn()?S.win.b-S.win.a:Math.min(S.dur,maxS());
 function jobCredits(){if(sndMode()==='audio')return 0;return Math.ceil(((tool==='reframe'&&aiScene()&&aiFill())?clipLen():outLen()||0)*rateNow())}
 function updateCost(){
  const P=plan();
@@ -1266,12 +1267,12 @@ function resetStage(){stop();if(!bIv)$('busy').hidden=true;if(S.url)URL.revokeOb
  Object.assign(S,{owner:'',file:null,url:'',dur:0,vw:0,vh:0,rms:[],sil:[],frames:[],segs:[],ovs:[],people:[],path:[],scene:''});
  v.removeAttribute('src');v.load();tv.removeAttribute('src');tv.load();$('upEmpty').hidden=false;$('upFull').hidden=true;$('drop').hidden=false;cv.hidden=true;$('out').hidden=true;
  $('thumbs').innerHTML='';$('segs').innerHTML='';$('ovs').innerHTML='';$('fOrig').textContent='–';['go','play','exp'].forEach(i=>$(i).disabled=true);$('credLine').textContent='';$('xScene').value=''}
-const MAXS=20;document.body.appendChild($('trimM'));
-function winOn(){return tool==='reframe'&&S.win&&S.dur>MAXS+.05}
+const SHORT_MAX=20,LONG_EP='fal-ai/ltx-2.3/reframe';const longOn=()=>(typeof HOSTED!=='undefined'&&HOSTED)?!!HOSTED.longOn:!!(admCfg().sw||{}).long;const maxS=()=>longOn()?60:SHORT_MAX;document.body.appendChild($('trimM'));
+function winOn(){return tool==='reframe'&&S.win&&S.dur>maxS()+.05}
 function winKeep(r){return winOn()?[{start:S.win.a,end:S.win.b,reason:r+' · your 20 s'}]:[{start:0,end:S.dur,reason:r}]}
-function lockLabel(){const el=$('lockInfo');if(!el)return;el.hidden=!winOn();if(winOn())el.innerHTML=`🔒 Using ${fmt(S.win.a)} → ${fmt(S.win.b)} (${fmt(S.win.b-S.win.a)}) · change`}
-function openTrim(){return new Promise(done=>{const M=$('trimM'),tv2=$('trimV'),st=$('tStrip'),W=$('tWin'),D=S.dur,len=Math.min(MAXS,D);let a=S.win?S.win.a:0;
- M.hidden=false;tv2.src=S.url;tv2.muted=true;$('tSound').textContent='🔇 Sound off';$('tFr').innerHTML=S.frames.map(f=>`<img alt="" src="${f.url}">`).join('');$('tTot').textContent=`Video ${fmt(D)} · locked to ${MAXS} s`;
+function lockLabel(){showGroups();const el=$('lockInfo');if(!el)return;el.hidden=!winOn();if(winOn())el.innerHTML=`🔒 Using ${fmt(S.win.a)} → ${fmt(S.win.b)} (${fmt(S.win.b-S.win.a)}) · change`}
+function openTrim(){return new Promise(done=>{const M=$('trimM'),tv2=$('trimV'),st=$('tStrip'),W=$('tWin'),D=S.dur,len=Math.min(maxS(),D);let a=S.win?S.win.a:0;
+ M.hidden=false;$('trimT').textContent=`🔒 Pick your ${fmt(len)}`;$('trimP').textContent=`Smart Reframe makes up to ${maxS()} seconds at a time. Drag the box to choose which part of your video to use.`;$('tOk').textContent=`Use these ${maxS()} s`;W.querySelector('b').textContent=maxS()+' s';tv2.src=S.url;tv2.muted=true;$('tSound').textContent='🔇 Sound off';$('tFr').innerHTML=S.frames.map(f=>`<img alt="" src="${f.url}">`).join('');$('tTot').textContent=`Video ${fmt(D)} · locked to ${maxS()} s`;
  const draw=()=>{const L=a/D*100,Wd=len/D*100;W.style.left=L+'%';W.style.width=Wd+'%';$('tDimL').style.cssText=`left:0;width:${L}%`;$('tDimR').style.cssText=`left:${L+Wd}%;right:0`;$('tFrom').textContent=`${fmt(a)} → ${fmt(a+len)}`};
  const seekTo=()=>{try{tv2.currentTime=a}catch(e){}tv2.play().catch(()=>{})};
  tv2.ontimeupdate=()=>{if(tv2.currentTime>=a+len-.05||tv2.currentTime<a-.2)tv2.currentTime=a;$('tPh').style.left=(tv2.currentTime/D*100)+'%'};
@@ -1283,7 +1284,7 @@ function openTrim(){return new Promise(done=>{const M=$('trimM'),tv2=$('trimV'),
  const close=ok=>{tv2.pause();tv2.removeAttribute('src');tv2.load();M.hidden=true;done(ok?{a,b:a+len}:null)};
  $('tOk').onclick=()=>close(true);$('tCancel').onclick=()=>close(false);
  draw();tv2.addEventListener('loadedmetadata',seekTo,{once:true});})}
-async function askWindow(){if(tool!=='reframe'||S.dur<=MAXS+.05){S.win=null;lockLabel();return true}
+async function askWindow(){if(tool!=='reframe'||S.dur<=maxS()+.05){S.win=null;lockLabel();return true}
  const w=await openTrim();if(!w){if(!S.win){resetStage();VIDS.reframe=null;$('file').value='';$('file').click()}lockLabel();return false}
  S.win=w;lockLabel();S.segs=winKeep('Not run yet').map(k=>Object.assign(k,{on:true}));render();seek(S.win.a);updateCost();return true}
 async function load(f){
@@ -1299,7 +1300,7 @@ async function load(f){
  ['go','play','exp'].forEach(i=>$(i).disabled=false);S.busy=false;S.win=null;
  setPill('rDir',S.vw>=S.vh?'v':'h');
  enterTool(tool);
- if(tool==='reframe'&&S.dur>MAXS+.05){S.win={a:0,b:MAXS};await askWindow()}
+ if(tool==='reframe'&&S.dur>maxS()+.05){S.win={a:0,b:maxS()};await askWindow()}
 }
 async function grabFrames(){
  const n=clamp(Math.round(S.dur/2),6,12),c=document.createElement('canvas');
@@ -1481,11 +1482,11 @@ $('track').onclick=e=>{if(!S.dur)return;const r=$('track').getBoundingClientRect
 function tlThumbs(){if(!S.frames.length)return;const[a,b]=VR();let F=S.frames.filter(f=>f.t>=a-.01&&f.t<=b+.01);if(F.length<3){const step=(b-a)/6;F=[...Array(6)].map((_,i)=>{const t=a+step*(i+.5);return S.frames.reduce((p,f)=>Math.abs(f.t-t)<Math.abs(p.t-t)?f:p)})}$('thumbs').innerHTML=F.map(f=>`<img alt="" src="${f.url}">`).join('');
  $('tlMeta').textContent=winOn()?`${fmt(a)} → ${fmt(b)} · original ${fmt(S.dur)}`:S.dur?`original ${fmt(S.dur)}${outLen()&&Math.abs(outLen()-S.dur)>.05?' · final '+fmt(outLen()):''}`:''}
 function nextPanel(){const P=$('nextP');if(!winOn()){P.hidden=true;return}const after=S.dur-S.win.b,before=S.win.a;P.hidden=after<0.5&&before<0.5;if(P.hidden)return;
- const part=Math.round(S.win.a/MAXS)+1,parts=Math.ceil(S.dur/MAXS-.01);
+ const part=Math.round(S.win.a/maxS())+1,parts=Math.ceil(S.dur/maxS()-.01);
  $('nextT').textContent=after>=.5?`${fmt(after)} of your video is after this part (${fmt(S.win.b)} → ${fmt(S.dur)}).`:`You are on the last part. ${fmt(before)} came before it.`;
  $('nextS').textContent=`Want to edit that part too? You can pick vertical 9:16 or horizontal 16:9 for it. Part ${Math.min(part,parts)} of ${parts}.`;
  $('nextGo').hidden=after<.5}
-$('nextGo').onclick=()=>{const a=S.win.b,b=Math.min(S.dur,a+MAXS);S.win={a,b};lockLabel();S.segs=winKeep('Not run yet').map(k=>Object.assign(k,{on:true}));$('out').hidden=true;$('busy').hidden=true;render();seek(a);updateCost();
+$('nextGo').onclick=()=>{const a=S.win.b,b=Math.min(S.dur,a+maxS());S.win={a,b};lockLabel();S.segs=winKeep('Not run yet').map(k=>Object.assign(k,{on:true}));$('out').hidden=true;$('busy').hidden=true;render();seek(a);updateCost();
  const d=$('rDir');d.scrollIntoView({behavior:'smooth',block:'center'});d.classList.add('flash');setTimeout(()=>d.classList.remove('flash'),1600);status(`Part ${fmt(a)} → ${fmt(b)} ready. Pick vertical or horizontal, then press the button.`)};
 $('nextPick').onclick=()=>askWindow();
 
@@ -1531,7 +1532,7 @@ async function falRun(m,ep,input,tag,onWait){const key='framely-'+tag+'-'+Date.n
 async function falExport(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=m;busyEnd(false,t,m)};
  busy('Connecting to fal',0,'Checking your fal connector…');const m=await getMcp();
  if(!m){fail('fal is not connected','fal is not connected here, so the real AI scene cannot run. Open this on claude.ai as the owner with the fal connector on.');return}
- const A=winOn()?S.win.a:0,B=winOn()?S.win.b:Math.min(S.dur,MAXS),CL=B-A;
+ const A=winOn()?S.win.a:0,B=winOn()?S.win.b:Math.min(S.dur,maxS()),CL=B-A;
  if(S.file.size>45e6){fail('File is too big','Please use a file under 45 MB for now (this one is '+(S.file.size/1e6).toFixed(0)+' MB).');return}
  const short=Math.min(S.vw,S.vh),res=short>=1000?'1080p':short>=700?'720p':'480p',prompt=($('xScene').value.trim()||'The same scene, extended naturally to the left and right, same place, same light, same camera, realistic.');
  const n=1,L=CL,frames=s=>Math.min(481,Math.max(9,Math.round(s*24/8)*8+1));
@@ -1544,12 +1545,13 @@ async function falExport(need){const out=$('outmsg'),fail=(t,m)=>{out.textConten
   if(n>1){say(`Splitting into ${n} parts`,1,`Your ${fmt(S.dur)} video becomes ${n} parts of ${fmt(L)} each (fal makes up to 20 s at a time).`);
    parts=await Promise.all([...Array(n)].map((_,i)=>falRun(m,TRIM_EP,{video_url:src,start_time:+(i*L).toFixed(3),end_time:+Math.min(S.dur,(i+1)*L).toFixed(3)},'cut'+i)))}
   let done=0;say('AI is painting the new scene',2,n>1?`Painting ${n} parts at the same time · usually 1 to 4 minutes.`:`${res} · ${fmt(CL)} clip · usually 1 to 4 minutes.`);
-  const ai=await Promise.all(parts.map((u,i)=>falRun(m,FAL_EP,{prompt,video_url:u,aspect_ratio:'16:9',output_resolution:res,num_frames:frames(L),frames_per_second:24,source_scale:1,video_strength:1,generate_audio:false},'ai'+i).then(r=>{done++;if(n>1)say('AI is painting the new scene',2,`${done} of ${n} parts done…`);return r})));
+  const LONG=CL>SHORT_MAX+.05,EP=LONG?LONG_EP:FAL_EP,mk=u=>LONG?{video_url:u,aspect_ratio:'16:9',resolution:short>=1000?'1080p':'720p'}:{prompt,video_url:u,aspect_ratio:'16:9',output_resolution:res,num_frames:frames(L),frames_per_second:24,source_scale:1,video_strength:1,generate_audio:false};
+  const ai=await Promise.all(parts.map((u,i)=>falRun(m,EP,mk(u),'ai'+i).then(r=>{done++;if(n>1)say('AI is painting the new scene',2,`${done} of ${n} parts done…`);return r})));
   let vid=ai[0];
   if(n>1){say('Joining the parts',2,`Putting ${n} parts back into one video…`);vid=await falRun(m,JOIN_EP,{video_urls:ai,target_fps:24},'join')}
   let url=vid,soundOk=true;const noSnd=sndMode()==='video';
   if(!noSnd){say('Adding your original sound',2,'Putting your own audio back on the new video…');try{url=await falRun(m,MERGE_EP,{video_url:vid,audio_url:src},'snd')}catch(e){soundOk=false}}
-  setCredits(credits()-need,'use',`Smart Reframe · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(CL)}${A?' (from '+fmt(A)+')':''} · AI scene (fal) ${res}`,{tool:'Smart Reframe',model:'ltx'});addFalUsage(CL*FAL.s720);updateCost();
+  setCredits(credits()-need,'use',`Smart Reframe · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(CL)}${A?' (from '+fmt(A)+')':''} · AI scene (fal) ${res}`,{tool:'Smart Reframe',model:'ltx'});addFalUsage(CL*(CL>SHORT_MAX+.05?0.10:FAL.s720));updateCost();
   if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:CL,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
   const safe=/^https:\/\//.test(url)?url:'',link=`<a class="btn primary" style="color:#fff" href="${esc(safe)}" target="_blank" rel="noopener">▶ Open / download the video</a>`;
   out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}). ${need.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br>${link}`;
@@ -1633,7 +1635,7 @@ async function hostInit(){
 function hostSpend(need,note,tool){if(!HOSTED||!need)return;api('credits',{action:'spend',amount:need,note,tool}).then(j=>{if(typeof j.balance==='number'){store.set(ukey('aid.credits'),j.balance);meter()}}).catch(()=>{})}
 // AI scene (vertical to horizontal) through our server. The fal key never reaches the browser.
 async function hostFal(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=m;busyEnd(false,t,m)};
- const A=winOn()?S.win.a:0,B=winOn()?S.win.b:Math.min(S.dur,MAXS);
+ const A=winOn()?S.win.a:0,B=winOn()?S.win.b:Math.min(S.dur,maxS());
  if(S.file.size>200e6){fail('File is too big','Please use a file under 200 MB.');return}
  const short=Math.min(S.vw,S.vh),res=short>=1000?'1080p':short>=700?'720p':'480p',prompt=$('xScene').value.trim();
  $('exp').disabled=true;$('go').disabled=true;const t0=Date.now(),say=(t,st,msg)=>{busy(t,st,msg);out.textContent=`${t} (${Math.round((Date.now()-t0)/1000)} s). Keep this tab open.`};

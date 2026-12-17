@@ -22,7 +22,9 @@ Prompt-first AI video editor for Indian creators. Static front end (`index.html`
    | `SUPABASE_SERVICE_ROLE_KEY` | same page, `service_role` key (secret) |
    | `FAL_KEY` | fal.ai → Dashboard → Keys |
    | `ADMIN_EMAIL` | the email you sign in with as the owner |
-   | `AI_CREDITS_PER_SEC` | optional, default 15 |
+   | `AI_CREDITS_PER_SEC` | optional, default 15 (AI scene, up to 20 s) |
+   | `LONG_VIDEOS` | optional: set to `1` to allow 21–60 s clips (they go to LTX 2.3 Reframe automatically) |
+   | `AI_LONG_CREDITS_PER_SEC` | optional, default 30 (long clips; fal costs $0.10/s) |
    Then Deployments → Redeploy.
 
 ## Owner console
