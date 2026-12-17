@@ -747,7 +747,6 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
         <div class="pills dirs" id="rDir"><button data-v="v" aria-pressed="true"><span class="shp"><i class="w"></i>→<i class="t"></i></span>To vertical 9:16<small>Reels · Shorts · Stories</small></button><button data-v="h"><span class="shp"><i class="t"></i>→<i class="w"></i></span>To horizontal 16:9<small>YouTube · TV · Web</small></button></div>
         <small class="lbl" id="rDirHint">Picked automatically from your clip. You can change it.</small></div>
       <div class="grp" data-for="reframe" data-dir="v"><p class="step-h">Step 2 · Keep people in frame</p><span class="lbl">Who to follow</span><div class="pills" id="rFocus"><button data-v="all" aria-pressed="true">Everyone</button><button data-v="main">Main person</button></div></div>
-      <div class="grp" data-for="reframe" data-dir="v"><span class="lbl">If people don't fit in the frame</span><div class="pills" id="rFall"><button data-v="blur" aria-pressed="true">Blur-fill</button><button data-v="split" disabled title="Coming soon">Split-screen · soon</button></div></div>
       <div class="grp" data-for="reframe" data-dir="v"><div class="rng"><label for="rSmooth">Camera smoothness</label><output id="rSmoothO">Smooth</output></div><input type="range" id="rSmooth" min="1" max="4" value="2"></div>
       <div class="grp" data-for="reframe" data-dir="h"><p class="step-h">Step 2 · Fill the sides</p><div class="pills" id="xFill"><button data-v="ai" aria-pressed="true">AI Scene Recreate</button><button data-v="blur">Blur (quick)</button></div><small class="lbl">AI rebuilds the real room around the subject. Blur is fast and cheap.</small></div>
       <div class="grp" data-for="reframe" data-dir="h" data-fill="ai"><p class="step-h">Step 3 · AI scene</p><div class="falbox"><b>⚡ fal · LTX 2.3 Quality Outpaint</b><small>Keeps your video in the middle and paints new scene on the left and right, following the scene description below. Up to 20 s per clip. The output keeps your video's own quality: 1080p in gives 1080p out, 720p in gives 720p out. No upscaling.</small><span id="falState" class="falst">Checking fal connection…</span></div><div class="pills" id="xEngine" hidden><button data-v="ltx" aria-pressed="true">LTX</button></div></div>
@@ -830,7 +829,7 @@ const TOOLS={
  director:{live:1,c:'#ffc83d',name:'AI Director',kick:'Studio 01 · Direct',tag:'Type one line. AI watches your footage, cuts the boring parts, picks the format and writes the hook.',card:'One-line prompt to a finished, cut, captioned edit.',run:'Direct it',rep:"Director's edit plan",safe:'Reframe safety',
   steps:['Footage','Your brief','AI cut + hook','Final reel'],note:'<b>Real here:</b> AI plan from your prompt + frames, silence detection, people-safe reframe, export. <b>Full version:</b> speech captions in 10+ languages, music, 1080p server render.'},
  reframe:{live:1,c:'#19e3c4',name:'Smart Reframe',kick:'Studio 02 · Reframe',tag:'Switch any video between vertical 9:16 and horizontal 16:9. Going vertical, the camera follows people. Going horizontal, AI rebuilds the scene on both sides.',card:'16:9 ⇄ 9:16. People stay in frame; AI rebuilds the sides for wide video.',run:'Reframe',rep:'Reframe report',safe:'Frame',
-  steps:['Upload clip','Pick direction','People-safe crop / AI scene fill','Export 9:16 or 16:9'],note:'<b>Real here:</b> AI finds people and keeps them in the crop; blur-fill when they don\'t fit. <b>Preview only:</b> the AI Scene Recreate fill (the full version uses LTX 2.3 video outpainting, already tested on fal.ai).'},
+  steps:['Upload clip','Pick direction','People-safe crop / AI scene fill','Export 9:16 or 16:9'],note:'<b>Real here:</b> AI finds people and keeps them in the crop. <b>Preview only:</b> the AI Scene Recreate fill (the full version uses LTX 2.3 video outpainting, already tested on fal.ai).'},
  recreate:{hide:1,c:'#19e3c4',name:'Smart Reframe'},
  silence:{live:1,c:'#b6ff3d',name:'Silence Cutter',kick:'Studio 03 · Cut',tag:'Removes every pause and dead air from talking videos. Tune it with three sliders and watch the cut change live.',card:'Jump-cut every pause. Live sliders, no waiting.',run:'Cut silences',rep:'Cut list',safe:'Cuts made',
   steps:['Audio','Waveform','Find pauses','Tight cut'],note:'<b>Real here:</b> everything. It reads your audio in the browser; no upload, no AI cost.'},
@@ -1381,7 +1380,7 @@ function draw(){
  if(!S.dur)return;const W=cv.width,H=cv.height,outAR=W/H,srcAR=S.vw/S.vh,t=v.currentTime;
  cx.fillStyle='#000';cx.fillRect(0,0,W,H);
  if(outAR<srcAR-.01){const p=pathAt(t);
-  if(p.fit)blurFill(W,H);else{const sw=S.vw*S.cw,sx=clamp(p.c*S.vw-sw/2,0,S.vw-sw);cx.drawImage(v,sx,0,sw,S.vh,0,0,W,H)}}
+  {const sw=S.vw*S.cw,sx=clamp(p.c*S.vw-sw/2,0,S.vw-sw);cx.drawImage(v,sx,0,sw,S.vh,0,0,W,H)}}
  else if(outAR>srcAR+.01){const dh=H,dw=dh*srcAR,dx=(W-dw)/2,strip=S.vw*.06;
   cx.save();cx.filter='blur(10px) saturate(1.15)';
   cx.drawImage(v,0,0,strip,S.vh,-20,-20,dx+40,H+40);cx.drawImage(v,S.vw-strip,0,strip,S.vh,dx+dw-20,-20,dx+40,H+40);cx.restore();
