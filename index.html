@@ -297,6 +297,12 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .upempty{display:grid;gap:4px;justify-items:center;text-align:center;padding:8px 6px;cursor:pointer}
 .upempty b{font:400 22px/1 "Bebas Neue",sans-serif;letter-spacing:.05em}.upempty small{color:var(--mute);font-size:12px}
 .upicon{width:42px;height:42px;border-radius:12px;background:var(--acg);display:grid;place-items:center;color:#111;font-weight:800;font-size:20px;box-shadow:0 0 18px color-mix(in srgb,var(--ac) 40%,transparent)}
+.thumbw{position:relative;width:118px;height:118px}
+.vdel{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:rgba(0,0,0,.55);color:#fff;opacity:0;transform:scale(.85);transition:opacity .15s,transform .15s,background .15s,color .15s;backdrop-filter:blur(4px)}
+.thumbw:hover .vdel,.vdel:focus-visible{opacity:1;transform:scale(1)}
+.vdel:hover{background:rgba(255,255,255,.95);color:#e5243b}
+.vdel:active,.vdel.hit{background:#e5243b;color:#fff;transform:scale(.92)}
+@media(hover:none){.vdel{opacity:1;transform:scale(1)}}
 .upfull{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:center}
 #thumbv{width:118px;height:118px;object-fit:cover;border-radius:10px;background:#000;border:1px solid color-mix(in srgb,var(--ac) 50%,transparent)}
 .upmeta{display:grid;gap:4px}.upmeta b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.upmeta small{color:var(--mute);font-size:12px}
@@ -750,7 +756,7 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
       <!-- UPLOAD -->
       <div class="upbox" id="upbox">
         <div class="upempty" id="upEmpty" role="button" tabindex="0"><span class="upicon">⇪</span><b>Upload your video</b><small>Drag a file here · MP4 / MOV · keeps your quality</small><span class="btn primary sm" style="color:#fff;margin-top:6px">⇪ Upload video</span></div>
-        <div class="upfull" id="upFull" hidden><video id="thumbv" muted playsinline loop autoplay></video><div class="upmeta"><span class="live">● Preview</span><b id="upName">video.mp4</b><small id="upInfo"></small><button class="btn sm" id="upReplace">Replace video</button></div></div>
+        <div class="upfull" id="upFull" hidden><div class="thumbw"><video id="thumbv" muted playsinline loop autoplay></video><button type="button" class="vdel" id="vDel" aria-label="Delete this video" title="Delete video"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></div><div class="upmeta"><span class="live">● Preview</span><b id="upName">video.mp4</b><small id="upInfo"></small><button class="btn sm" id="upReplace">Replace video</button></div></div>
         <div class="updemos"><span>Try a demo:</span><button class="btn sm" data-demo="podcast">Podcast 16:9</button><button class="btn sm" data-demo="vlog">Vlog 9:16</button></div>
       </div>
       <!-- AI DIRECTOR -->
@@ -1325,6 +1331,7 @@ function liveSilence(){const sens=+$('sSens').value,minLen=$('sMin').value/10,pa
 function goLabel(){if(tool!=='reframe')return;const ai=pill('rDir')==='h'&&pill('xFill')==='ai';$('go').textContent=ai?'✨ Generate':TOOLS.reframe.run}
 document.addEventListener('click',e=>{if(e.target.closest('#rDir,#xFill'))setTimeout(goLabel,0)});window.addEventListener('hashchange',()=>setTimeout(goLabel,50));setTimeout(goLabel,300);
 document.addEventListener('click',e=>{if(e.target.closest('#lockInfo'))askWindow()});
+$('vDel').onclick=e=>{e.stopPropagation();const b=$('vDel');b.classList.add('hit');setTimeout(()=>{b.classList.remove('hit');resetStage();VIDS[tool]=null;S.win=null;if($('lockInfo'))$('lockInfo').hidden=true;$('file').value='';status('Video deleted. Upload another one.');updateCost&&updateCost()},220)};
 $('go').onclick=async()=>{const ai=tool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai';await run();if(!S.busy&&!$('exp').disabled)$('exp').click()};
 async function askAI(ask){const sample=await sampleP;if(!sample)return null;
  let images=[];try{const lim=await sample.limits();if(lim&&lim.images)images=S.frames.map(f=>f.blob)}catch(e){}
