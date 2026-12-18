@@ -384,9 +384,15 @@ body[data-tool=director] .stage::after{content:"";position:absolute;top:0;bottom
 .tstrip{position:relative;height:64px;border-radius:10px;overflow:hidden;background:#000;touch-action:none;user-select:none}
 .tstrip .fr{position:absolute;inset:0;display:flex}.tstrip .fr img{flex:1 1 0;width:0;height:100%;object-fit:cover;opacity:.95}
 .tstrip .dim{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.66);pointer-events:none}
-.tstrip .win{position:absolute;top:0;bottom:0;border:3px solid #19e3c4;border-radius:8px;box-shadow:0 0 0 1px #000,0 0 22px #19e3c466;cursor:grab;display:flex;align-items:flex-start;justify-content:center}
-.tstrip .win:active{cursor:grabbing}.tstrip .win b{background:#19e3c4;color:#001;font:700 11px/1 system-ui;padding:3px 7px;border-radius:0 0 6px 6px}
-.tstrip .win::before,.tstrip .win::after{content:'';position:absolute;top:50%;width:4px;height:26px;margin-top:-13px;border-radius:3px;background:#19e3c4}.tstrip .win::before{left:-4px}.tstrip .win::after{right:-4px}
+.tstrip .win{position:absolute;top:0;bottom:0;border:2px dashed #19e3c4;border-radius:8px;overflow:hidden;cursor:grab;box-shadow:0 0 18px #19e3c444}
+.tstrip .win:active{cursor:grabbing}
+.tstrip .win .lim{position:absolute;left:4px;bottom:3px;z-index:3;background:#000c;color:#19e3c4;font:600 10px/1 system-ui;padding:3px 6px;border-radius:5px;pointer-events:none}
+.tstrip .sel{position:absolute;top:0;bottom:0;border:3px solid #19e3c4;border-radius:6px;box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 16px #19e3c4aa;cursor:grab;display:flex;justify-content:center;align-items:flex-start}
+.tstrip .sel b{background:#19e3c4;color:#001;font:700 11px/1 system-ui;padding:3px 7px;border-radius:0 0 6px 6px;pointer-events:none}
+.tstrip .sel .hd{position:absolute;top:0;bottom:0;width:22px;cursor:ew-resize;z-index:2;touch-action:none}.tstrip .sel .hd[data-h=l]{left:-3px}.tstrip .sel .hd[data-h=r]{right:-3px}.tstrip .sel .hd::after{content:'';position:absolute;left:6px;top:50%;width:6px;height:30px;margin-top:-15px;border-radius:3px;background:#19e3c4;box-shadow:0 0 8px #19e3c4}
+@media(max-width:560px){.trimbox{padding:14px!important}.trimv{max-height:34vh!important}.tacts{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}.tacts .btn{width:100%;min-height:44px}.tacts #tOk{grid-column:1/-1;order:-1}}
+.tlens{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.tlens button{flex:1 1 0;min-width:52px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:#141418;color:#e9e8ee;font:700 13px system-ui;cursor:pointer}.tlens button[aria-pressed=true]{background:#19e3c4;color:#001;border-color:transparent}
+@media(pointer:coarse){.tstrip{height:76px}.tstrip .sel .hd{width:34px}.tstrip .sel .hd[data-h=l]{left:-6px}.tstrip .sel .hd[data-h=r]{right:-6px}.tstrip .sel .hd::after{left:12px;width:8px;height:40px;margin-top:-20px}}
 .tstrip .ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}
 .trow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;font:600 13px/1.2 ui-monospace,monospace;color:#cfcfd6}
 .tacts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
@@ -400,7 +406,14 @@ body[data-tool=reframe] .card.rep{display:none}
 .out{margin-top:10px}
 .out video{width:100%;max-height:300px;background:#000;border-radius:10px}
 @media(max-width:1180px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.studio{grid-template-columns:minmax(0,1fr)}.panel{position:static}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.rail{display:none}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}
+ .rail{position:fixed;left:0;top:0;bottom:0;width:min(300px,84vw);height:100dvh;z-index:70;transform:translateX(-102%);transition:transform .25s ease;box-shadow:0 0 40px #000}
+ body.navopen .rail{transform:none}body.navopen{overflow:hidden}
+ .mscrim{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.6)}.mscrim[hidden]{display:none}
+ .mburg{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#141418;display:grid;place-content:center;gap:5px;cursor:pointer}
+ .mburg span{display:block;width:20px;height:2px;border-radius:2px;background:#fff}
+ .topnav .mbrand{border:0;padding:0;font-size:18px}.mbrand{display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff;font-size:18px}.mbrand .logo{width:32px;height:32px;font-size:14px}
+ .mpage{margin-left:auto;font-size:13px;color:#c9c8cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
  .topnav{display:flex;gap:6px;align-items:center;position:sticky;top:0;z-index:9;background:#0b0b0ef0;backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 12px;overflow-x:auto}
  .topnav a{flex:none;text-decoration:none;font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px;color:#c9c8cf;border:1px solid var(--line)}
  .topnav a[aria-current=page]{background:var(--fire);color:#fff;border-color:transparent}
@@ -427,9 +440,12 @@ body[data-tool=reframe] .card.rep{display:none}
 </aside>
 <main>
 <div class="maint" id="maint" hidden>🛠 Framely is under maintenance. Exports are paused for a few minutes.</div>
-<nav class="topnav" aria-label="Main menu">
-  <a href="#home" data-nav="home">Home</a><a href="#dashboard" data-nav="dashboard">Dashboard</a><a href="#director" data-nav="director">AI Director</a><a href="#reframe" data-nav="reframe">Reframe</a><a href="#silence" data-nav="silence">Silence</a><a href="#plans" data-nav="plans">Plans</a><a href="#settings" data-nav="settings">Account</a><a href="#login" id="logout2">Log out</a>
+<nav class="topnav" aria-label="Mobile menu">
+  <button class="mburg" id="mBurg" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  <a class="mbrand" href="#home"><span class="logo" aria-hidden="true">▶</span><b>Frame<span>ly</span></b></a>
+  <b class="mpage" id="mPage"></b>
 </nav>
+<div class="mscrim" id="mScrim" hidden></div>
 
 <!-- LOGIN -->
 <section data-view="login" hidden>
@@ -453,9 +469,10 @@ body[data-tool=reframe] .card.rep{display:none}
   </div>
   <div class="trimm" id="trimM" hidden role="dialog" aria-modal="true" aria-labelledby="trimT"><div class="trimbox">
   <h3 id="trimT">🔒 Pick your part</h3>
-  <p id="trimP">Smart Reframe makes up to 20 seconds at a time. Drag the box to choose which part of your video to use.</p>
+  <p id="trimP">Smart Reframe makes up to 20 seconds at a time. The dashed frame is your 20 s limit: drag it along the video. Pull the ends of the box inside to use less.</p>
   <video class="trimv" id="trimV" muted playsinline></video>
-  <div class="tstrip" id="tStrip"><div class="fr" id="tFr"></div><div class="dim" id="tDimL"></div><div class="dim" id="tDimR"></div><div class="win" id="tWin"><b>20 s</b></div><div class="ph" id="tPh"></div></div>
+  <div class="tstrip" id="tStrip"><div class="fr" id="tFr"></div><div class="dim" id="tDimL"></div><div class="dim" id="tDimR"></div><div class="win" id="tWin"><b class="lim" id="tLim">20 s limit</b><div class="sel" id="tSel"><i class="hd" data-h="l" title="Pull to shorten"></i><b id="tLen">20 s</b><i class="hd" data-h="r" title="Pull to shorten"></i></div></div><div class="ph" id="tPh"></div></div>
+  <div class="tlens" id="tLens" aria-label="Quick length"></div>
   <div class="trow"><span id="tFrom">0:00 → 0:20</span><span id="tTot">Video 0:33 · locked to 20 s</span></div>
   <div class="tacts"><button class="btn" id="tSound">🔇 Sound off</button><button class="btn" id="tCancel">Upload another video</button><button class="btn primary" id="tOk" style="color:#fff">Use these 20 s</button></div>
  </div></div>
@@ -951,7 +968,7 @@ $('gGo').onclick=()=>{const mail=$('gMail').value.trim().toLowerCase();if(!okMai
  const acc=store.get('aid.accounts',{}),name=(acc[mail]&&acc[mail].name)||mail.split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());acc[mail]=Object.assign({hp:''},acc[mail],{name,provider:acc[mail]?acc[mail].provider:'Google'});store.set('aid.accounts',acc);
  $('gModal').hidden=true;signIn({name,email:mail,provider:'Google'})};
 function logout(e){if(e)e.preventDefault();stop();store.set('aid.user',null);location.hash='#login';route()}
-$('logout').onclick=logout;$('logout2').onclick=logout;
+$('logout').onclick=logout;
 function showUser(){const u=user();if(!u)return;$('uName').textContent=u.name;$('uMail').textContent=u.email;$('uAv').innerHTML=avatarHTML(u);$('pMail').value=u.email;$('pProv').value=u.provider}
 
 /* ---------- owner admin (prototype) ---------- */
@@ -1186,6 +1203,13 @@ function route(){let h=(location.hash||'#home').slice(1);
  if(h==='home')renderHome(); if(h==='dashboard')renderDash(); if(h==='plans'){renderPlans();renderRates()} if(h==='settings')acGo(acPane); meter();
  window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
+{const nav=o=>{document.body.classList.toggle('navopen',o);$('mScrim').hidden=!o;$('mBurg').setAttribute('aria-expanded',o)};
+ $('mBurg').onclick=()=>nav(!document.body.classList.contains('navopen'));$('mScrim').onclick=()=>nav(false);
+ document.querySelector('.rail').addEventListener('click',e=>{if(e.target.closest('a[href]'))nav(false)});
+ const pg=()=>{const a=document.querySelector('.rail a[aria-current=page]');$('mPage').textContent=a?a.textContent.replace(/\s*(live|soon)\s*$/i,'').trim():''};
+ window.addEventListener('hashchange',()=>{nav(false);setTimeout(pg,60)});setTimeout(pg,300);
+ // on phones, jump to the big screen when work starts
+ const st=document.querySelector('#busy');if(st)new MutationObserver(()=>{if(!st.hidden&&matchMedia('(max-width:860px)').matches){const r=st.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)st.scrollIntoView({behavior:'smooth',block:'center'})}}).observe(st,{attributes:true,attributeFilter:['hidden']})}
 
 /* ---------- engine state ---------- */
 const S={file:null,url:'',dur:0,vw:0,vh:0,rms:[],sil:[],frames:[],segs:[],ovs:[],people:[],path:[],aspect:'9:16',playing:false,busy:false,scene:'',cw:1};
@@ -1268,23 +1292,31 @@ function resetStage(){stop();if(!bIv)$('busy').hidden=true;if(S.url)URL.revokeOb
  v.removeAttribute('src');v.load();tv.removeAttribute('src');tv.load();$('upEmpty').hidden=false;$('upFull').hidden=true;$('drop').hidden=false;cv.hidden=true;$('out').hidden=true;
  $('thumbs').innerHTML='';$('segs').innerHTML='';$('ovs').innerHTML='';$('fOrig').textContent='–';['go','play','exp'].forEach(i=>$(i).disabled=true);$('credLine').textContent='';$('xScene').value=''}
 const SHORT_MAX=20,LONG_EP='fal-ai/ltx-2.3/reframe';const longOn=()=>(typeof HOSTED!=='undefined'&&HOSTED)?!!HOSTED.longOn:!!(admCfg().sw||{}).long;const maxS=()=>longOn()?60:SHORT_MAX;document.body.appendChild($('trimM'));
-function winOn(){return tool==='reframe'&&S.win&&S.dur>maxS()+.05}
+function winOn(){return tool==='reframe'&&S.win&&(S.dur>maxS()+.05||S.win.b-S.win.a<S.dur-.05)}
 function winKeep(r){return winOn()?[{start:S.win.a,end:S.win.b,reason:r+' · your 20 s'}]:[{start:0,end:S.dur,reason:r}]}
-function lockLabel(){showGroups();const el=$('lockInfo');if(!el)return;el.hidden=!winOn();if(winOn())el.innerHTML=`🔒 Using ${fmt(S.win.a)} → ${fmt(S.win.b)} (${fmt(S.win.b-S.win.a)}) · change`}
-function openTrim(){return new Promise(done=>{const M=$('trimM'),tv2=$('trimV'),st=$('tStrip'),W=$('tWin'),D=S.dur,len=Math.min(maxS(),D);let a=S.win?S.win.a:0;
- M.hidden=false;$('trimT').textContent=`🔒 Pick your ${fmt(len)}`;$('trimP').textContent=`Smart Reframe makes up to ${maxS()} seconds at a time. Drag the box to choose which part of your video to use.`;$('tOk').textContent=`Use these ${maxS()} s`;W.querySelector('b').textContent=maxS()+' s';tv2.src=S.url;tv2.muted=true;$('tSound').textContent='🔇 Sound off';$('tFr').innerHTML=S.frames.map(f=>`<img alt="" src="${f.url}">`).join('');$('tTot').textContent=`Video ${fmt(D)} · locked to ${maxS()} s`;
- const draw=()=>{const L=a/D*100,Wd=len/D*100;W.style.left=L+'%';W.style.width=Wd+'%';$('tDimL').style.cssText=`left:0;width:${L}%`;$('tDimR').style.cssText=`left:${L+Wd}%;right:0`;$('tFrom').textContent=`${fmt(a)} → ${fmt(a+len)}`};
- const seekTo=()=>{try{tv2.currentTime=a}catch(e){}tv2.play().catch(()=>{})};
- tv2.ontimeupdate=()=>{if(tv2.currentTime>=a+len-.05||tv2.currentTime<a-.2)tv2.currentTime=a;$('tPh').style.left=(tv2.currentTime/D*100)+'%'};
- let drag=null;W.onpointerdown=e=>{drag={x:e.clientX,a};W.setPointerCapture(e.pointerId);tv2.pause()};
- W.onpointermove=e=>{if(!drag)return;const r=st.getBoundingClientRect();a=clamp(drag.a+(e.clientX-drag.x)/r.width*D,0,D-len);draw();tv2.currentTime=a};
+function lockLabel(){showGroups();const el=$('lockInfo');if(!el)return;const sh=tool==='reframe'&&!!S.win;el.hidden=!sh;if(sh)el.innerHTML=`🔒 Using ${fmt(S.win.a)} → ${fmt(S.win.b)} (${Math.round((S.win.b-S.win.a)*10)/10} s) · change`}
+function openTrim(){return new Promise(done=>{const M=$('trimM'),tv2=$('trimV'),st=$('tStrip'),W=$('tWin'),SL=$('tSel'),D=S.dur,MX=Math.min(maxS(),D),MN=Math.min(2,MX);
+ let f=S.win?clamp(S.win.a,0,D-MX):0,s0=S.win?S.win.a-f:0,s1=S.win?clamp(S.win.b-f,s0+MN,MX):MX;
+ M.hidden=false;$('trimP').textContent=`The dashed frame is your ${maxS()} s limit: drag it along the video. Pull the ends of the box inside to use less.`;$('tLim').textContent=`${(Math.round(MX*10)/10)} s limit`;tv2.src=S.url;tv2.muted=true;$('tSound').textContent='🔇 Sound off';$('tFr').innerHTML=S.frames.map(fr=>`<img alt="" src="${fr.url}">`).join('');$('tTot').textContent=`Video ${fmt(D)} · up to ${maxS()} s`;
+ const sec=v=>(Math.round(v*10)/10).toString().replace(/\.0$/,''),A=()=>f+s0,B=()=>f+s1;
+ const draw=()=>{const L=f/D*100,Wd=MX/D*100;W.style.left=L+'%';W.style.width=Wd+'%';SL.style.left=(s0/MX*100)+'%';SL.style.width=((s1-s0)/MX*100)+'%';$('tDimL').style.cssText=`left:0;width:${L}%`;$('tDimR').style.cssText=`left:${L+Wd}%;right:0`;$('tFrom').textContent=`${fmt(A())} → ${fmt(B())}`;$('tLen').textContent=sec(s1-s0)+' s';$('trimT').textContent=`🔒 Pick your part (${sec(s1-s0)} s)`;$('tOk').textContent=`Use these ${sec(s1-s0)} s`;[...$('tLens').children].forEach(b=>b.setAttribute('aria-pressed',Math.abs(+b.dataset.l-(s1-s0))<.05))};
+ $('tLens').innerHTML=[5,8,10,15,20].filter(v=>v<MX-.05).concat([MX]).map(v=>`<button type="button" data-l="${v}">${sec(v)} s</button>`).join('');
+ $('tLens').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.l;s1=Math.min(MX,s0+v);s0=Math.max(0,s1-v);draw();seekTo()};
+ const seekTo=()=>{try{tv2.currentTime=A()}catch(e){}tv2.play().catch(()=>{})};
+ tv2.ontimeupdate=()=>{if(tv2.currentTime>=B()-.05||tv2.currentTime<A()-.2)tv2.currentTime=A();$('tPh').style.left=(tv2.currentTime/D*100)+'%'};
+ let drag=null;W.onpointerdown=e=>{const hd=e.target.closest('.hd');drag={x:e.clientX,f,s0,s1,m:hd?hd.dataset.h:e.target.closest('#tSel')?'sel':'frame'};W.setPointerCapture(e.pointerId);tv2.pause();e.stopPropagation()};
+ W.onpointermove=e=>{if(!drag)return;const r=st.getBoundingClientRect(),dt=(e.clientX-drag.x)/r.width*D,g=drag;
+  if(g.m==='r'){s1=clamp(g.s1+dt,g.s0+MN,MX);tv2.currentTime=B()}
+  else if(g.m==='l'){s0=clamp(g.s0+dt,0,g.s1-MN);tv2.currentTime=A()}
+  else if(g.m==='sel'){const w=g.s1-g.s0;s0=clamp(g.s0+dt,0,MX-w);s1=s0+w;tv2.currentTime=A()}
+  else{f=clamp(g.f+dt,0,D-MX);tv2.currentTime=A()}draw()};
  W.onpointerup=()=>{drag=null;seekTo()};
- st.onpointerdown=e=>{if(e.target.closest('#tWin'))return;const r=st.getBoundingClientRect();a=clamp((e.clientX-r.left)/r.width*D-len/2,0,D-len);draw();seekTo()};
+ st.onpointerdown=e=>{if(e.target.closest('#tWin'))return;const r=st.getBoundingClientRect();f=clamp((e.clientX-r.left)/r.width*D-MX/2,0,D-MX);draw();seekTo()};
  $('tSound').onclick=()=>{tv2.muted=!tv2.muted;$('tSound').textContent=tv2.muted?'🔇 Sound off':'🔊 Sound on'};
- const close=ok=>{tv2.pause();tv2.removeAttribute('src');tv2.load();M.hidden=true;done(ok?{a,b:a+len}:null)};
+ const close=ok=>{tv2.pause();tv2.removeAttribute('src');tv2.load();M.hidden=true;done(ok?{a:A(),b:B()}:null)};
  $('tOk').onclick=()=>close(true);$('tCancel').onclick=()=>close(false);
  draw();tv2.addEventListener('loadedmetadata',seekTo,{once:true});})}
-async function askWindow(){if(tool!=='reframe'||S.dur<=maxS()+.05){S.win=null;lockLabel();return true}
+async function askWindow(){if(tool!=='reframe'||S.dur<=2.05){S.win=null;lockLabel();return true}
  const w=await openTrim();if(!w){if(!S.win){resetStage();VIDS.reframe=null;$('file').value='';$('file').click()}lockLabel();return false}
  S.win=w;lockLabel();S.segs=winKeep('Not run yet').map(k=>Object.assign(k,{on:true}));render();seek(S.win.a);updateCost();return true}
 async function load(f){
@@ -1300,7 +1332,7 @@ async function load(f){
  ['go','play','exp'].forEach(i=>$(i).disabled=false);S.busy=false;S.win=null;
  setPill('rDir',S.vw>=S.vh?'v':'h');
  enterTool(tool);
- if(tool==='reframe'&&S.dur>maxS()+.05){S.win={a:0,b:maxS()};await askWindow()}
+ if(tool==='reframe'&&S.dur>2.05){S.win=null;await askWindow()}
 }
 async function grabFrames(){
  const n=clamp(Math.round(S.dur/2),6,12),c=document.createElement('canvas');
@@ -1625,7 +1657,7 @@ async function hostInit(){
   finally{$('aSubmit').disabled=false}};
  // Real Google sign-in
  $('gBtn').onclick=async()=>{const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)$('aErr').textContent='Google sign-in is not switched on yet: '+error.message};
- $('logout').onclick=$('logout2').onclick=async e=>{if(e)e.preventDefault();try{await sb.auth.signOut()}catch(x){}logout()};
+ $('logout').onclick=async e=>{if(e)e.preventDefault();try{await sb.auth.signOut()}catch(x){}logout()};
  // Payments are not live yet: plans and top-ups only show a note
  $('plansGrid').onclick=e=>{if(e.target.closest('[data-plan]'))$('upMsg').textContent='Online payment (UPI / cards via Razorpay) is coming soon. For now, message the Framely team to get a plan or credits.'};
  $('extra').onclick=e=>{if(e.target.closest('[data-extra]'))$('upMsg').textContent='Top-ups by UPI are coming soon. For now, message the Framely team for extra credits.'};
