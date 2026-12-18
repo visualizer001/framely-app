@@ -929,7 +929,7 @@ $('extra').onclick=e=>{const b=e.target.closest('[data-extra]');if(!b)return;con
 function renderRates(){const RROWS=[['Silence Cutter','Runs in your browser',0],['Smart Reframe → 9:16','AI keeps people in frame',CR.crop],['Smart Reframe → 16:9 · Blur','Blurred sides, no AI scene',CR.crop],['AI Director','AI plan, cuts and hook text',CR.director],['Smart Reframe → 16:9 · AI scene','fal LTX 2.3 Outpaint · keeps your quality',CR.ltx720]];
 $('rateTbl').innerHTML='<thead><tr><th>Tool</th><th>Per second</th><th>10 s</th><th>30 s</th><th>1 min</th><th>2 min</th></tr></thead><tbody>'+RROWS.map(r=>`<tr><td><b>${r[0]}</b><br><small style="color:var(--mute)">${r[1]}</small></td><td>${r[2]?r[2]+(r[2]>1?' credits':' credit'):'Free'}</td>${[10,30,60,120].map(s=>`<td>${r[2]?(r[2]*s).toLocaleString('en-IN'):'0'}</td>`).join('')}</tr>`).join('')+'</tbody>'}
 const projects=()=>store.get(ukey('aid.projects'),[]);
-function meter(){const c=credits();$('planName').textContent=plan().n+' plan';$('credBal').textContent=c.toLocaleString('en-IN');$('meterBar').style.width=Math.min(100,c/300*100)+'%';$('meterTxt').textContent=`≈ ${Math.floor(c/CR.ltx720)} s of AI Scene Recreate`;if($('dLeft'))$('dLeft').textContent=c.toLocaleString('en-IN');return c}
+function meter(){if(OWNER){ownerMeter();return credits()}const c=credits();$('planName').textContent=plan().n+' plan';$('credBal').textContent=c.toLocaleString('en-IN');$('meterBar').style.width=Math.min(100,c/300*100)+'%';$('meterTxt').textContent=`≈ ${Math.floor(c/CR.ltx720)} s of AI Scene Recreate`;if($('dLeft'))$('dLeft').textContent=c.toLocaleString('en-IN');return c}
 function pjCard(p,sample){const t=TOOLS[p.tool]||TOOLS.director;return`<div class="pj"><div class="thumb" style="--pjg:linear-gradient(120deg,${t.c},#1b1b21)">${esc(p.aspect)}</div><b>${esc(p.name)}</b><small>${t.name} · ${fmt(p.out)} · ${sample?'sample':new Date(p.date).toLocaleDateString()}</small></div>`}
 function renderHome(){const ps=projects().slice(-3).reverse();
  $('recentNote').textContent=ps.length?'':'examples until your first export';
@@ -1261,7 +1261,14 @@ function rateNow(){if(tool==='silence')return 0;if(tool==='reframe'){if(!aiFill(
 const sndMode=()=>pill('oSnd')||'both';
 const clipLen=()=>winOn()?S.win.b-S.win.a:Math.min(S.dur,maxS());
 function jobCredits(){if(sndMode()==='audio')return 0;return Math.ceil(((tool==='reframe'&&aiScene()&&aiFill())?clipLen():outLen()||0)*rateNow())}
+var OWNER=false; // turned on only when the server confirms the owner email
+function falJobUsd(){if(sndMode()==='audio'||!(tool==='reframe'&&aiScene()&&aiFill()))return 0;const L=clipLen();return L*(L>SHORT_MAX+.05?0.10:FAL.s720)}
+const usdInr=n=>'₹'+Math.round(n*FAL.usdInr).toLocaleString('en-IN');
 function updateCost(){
+ if(OWNER){const c=falJobUsd(),sp=ownerSpent(),lb=document.querySelector('.cost[data-for="reframe"] small');if(lb)lb.textContent='fal cost for this video';
+  if(!S.dur){$('xCost').textContent=`${usd(FAL.s720)} / sec`;$('xCostNote').textContent=`Paid from your fal account. Spent so far: ${usd(sp)}.`}
+  else{$('xCost').textContent=c?`${usd(c)} · ≈ ${usdInr(c)}`:'Free';$('xCostNote').textContent=c?`for ${fmt(clipLen())} · paid from your fal account · spent so far ${usd(sp)}`:'No fal cost (runs in your browser)'}
+  const cl=$('credLine');cl.innerHTML=S.dur?(c?`fal cost: <b>${usd(c)}</b>`:'fal cost: <b>Free</b>'):'';return}
  const P=plan();
  const r=rateNow()||CR.ltx720;
  if(!S.dur){$('xCost').textContent=`${r} credits / sec`;$('xCostNote').textContent=`Load a clip to see the total. You have ${credits().toLocaleString('en-IN')} credits.`}
@@ -1551,6 +1558,11 @@ function busy(title,step,msg){const b=$('busy');$('bSteps').hidden=step<0;b.hidd
 function busyEnd(ok,title,msg,html){clearInterval(bIv);bIv=0;const b=$('busy');b.hidden=false;b.className='busy '+(ok?'done':'bad');$('bTitle').textContent=title;$('bMsg').textContent=msg||'';$('bAct').innerHTML=(html||'')+'<button class="btn" id="bClose" style="margin-top:8px">Close</button>';if(ok)[...$('bSteps').children].forEach(li=>li.className='ok');$('bClose').onclick=()=>{b.hidden=true}}
 function falFailed(o){const s=JSON.stringify(o).toLowerCase();return /"status":"(failed|error|cancelled)"/.test(s)||/"outcome":"(failed|error|cancelled)"/.test(s)}
 function falErrText(e){const c=e&&(e.code||e.name)||'',m=e&&e.message||String(e);return c==='server_not_connected'||/not.?connected/i.test(m)?'The fal connector is not connected for you. Turn on the fal connector in claude.ai settings, then try again.':/denied|consent|not_granted/i.test(c+m)?'Permission to use fal was not given. Press Export again and allow it.':/billing|balance|credit/i.test(m)?'Your fal account needs more balance. Top up on fal, then try again.':'fal error: '+m.slice(0,240)}
+let falAcct=null;const ownerSpent=()=>+store.get('aid.falSpent',0)||0;
+function ownerMeter(){const pc=document.querySelector('.plancard');if(!pc)return;const sp=ownerSpent(),hasBal=falAcct&&typeof falAcct.bal==='number';
+ pc.innerHTML=`<small>Your fal account${falAcct&&falAcct.name?' · '+esc(falAcct.name):''}</small>`+(hasBal?`<b>${usd(falAcct.bal)}</b> <small style="display:inline">fal credits left</small><small style="margin-top:6px">≈ ${Math.floor(falAcct.bal/(FAL.s720*20))} reframes of 20 s · spent from Framely ${usd(sp)}</small>`:`<b>${usd(sp)}</b> <small style="display:inline">spent from Framely</small><small style="margin-top:6px">${falAcct?(falAcct.status==='ready'?'● Ready, no billing block':falAcct.status==='blocked'?'⚠ Blocked: add credits on fal':'Status unknown'):'Checking fal…'}</small>`)+`<a class="btn primary" href="https://fal.ai/dashboard/billing" target="_blank" rel="noopener" style="margin-top:12px;width:100%;min-height:40px;color:#fff;font-size:13px">fal balance ↗</a>`;
+ if($('dLeft')){$('dLeft').textContent=hasBal?usd(falAcct.bal):usd(sp);const s=$('dLeft').previousElementSibling;if(s)s.textContent=hasBal?'fal credits left':'fal spent'}}
+async function ownerFal(){if(!HOSTED||!user())return;try{const r=await api('admin',{action:'fal_balance'});OWNER=true;falAcct={status:'ready',name:r.username||'',bal:typeof r.balance==='number'?r.balance:undefined};document.body.dataset.owner='1'}catch(e){if(OWNER){OWNER=false;meter()}return}ownerMeter();updateCost()}
 async function falState(){const el=$('falState');if(!el)return;const m=await getMcp();el.textContent=m?'● Connected to your fal account (owner test mode)':'○ fal not connected in this view. The real AI scene runs when the owner opens this on claude.ai with the fal connector on. You still see the preview here.';el.className='falst '+(m?'ok':'off')}
 const TRIM_EP='fal-ai/workflow-utilities/trim-video',JOIN_EP='fal-ai/ffmpeg-api/merge-videos',PART=20;
 function outUrl(o){const v=deepFind(o,x=>x.video&&typeof x.video==='object'&&typeof x.video.url==='string'&&/^https:\/\//.test(x.video.url));return v?v.video.url:null}
@@ -1596,8 +1608,8 @@ $('exp').onclick=async()=>{
  if(!S.segs.some(s=>s.on)){$('outmsg').textContent='Turn on at least one segment first.';return}
  if(admCfg().sw.maint){$('outmsg').textContent='Framely is under maintenance for a few minutes. Exports are paused; please try again soon.';return}
  const need=jobCredits(),have=credits(),falUsd=(aiFill()&&rateNow()>=CR.ltx720)?outLen()*FAL.s720:0;
- if(aiFill()&&rateNow()>=CR.ltx720){if(outLen()>plan().ai){$('outmsg').innerHTML=`On the ${plan().n} plan, AI clips can be up to ${plan().ai/60} min. <a href="#plans">Upgrade</a> for longer clips. This one is ${fmt(outLen())}; turn off some segments first.`;return}}
- if(need>have){$('outmsg').innerHTML=`Not enough credits: this export needs <b>${need.toLocaleString('en-IN')}</b>, you have <b>${have.toLocaleString('en-IN')}</b>. <a href="#plans">Buy credits</a>`;return}
+ if(!OWNER&&aiFill()&&rateNow()>=CR.ltx720){if(outLen()>plan().ai){$('outmsg').innerHTML=`On the ${plan().n} plan, AI clips can be up to ${plan().ai/60} min. <a href="#plans">Upgrade</a> for longer clips. This one is ${fmt(outLen())}; turn off some segments first.`;return}}
+ if(!OWNER&&need>have){$('outmsg').innerHTML=`Not enough credits: this export needs <b>${need.toLocaleString('en-IN')}</b>, you have <b>${have.toLocaleString('en-IN')}</b>. <a href="#plans">Buy credits</a>`;return}
  if(tool==='reframe'&&aiScene()&&aiFill()&&sndMode()!=='audio'){stop();if(HOSTED)hostFal(need);else falExport(need);return}
  stop();ensureAudio();const expTool=tool;
  const SM=sndMode(),stream=SM==='audio'?new MediaStream():cv.captureStream(30);if(dest&&SM!=='video')dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
@@ -1609,7 +1621,7 @@ $('exp').onclick=async()=>{
  onEnd=()=>{onEnd=null;rec.stop()};await play(S.segs.find(s=>s.on).start);
  await done;const blob=new Blob(chunks,{type:rec.mimeType||'video/webm'}),ext=SM==='audio'?((rec.mimeType||'').includes('mp4')?'m4a':'webm'):(rec.mimeType||'').includes('mp4')?'mp4':'webm';
  $('outv').src=URL.createObjectURL(blob);busyEnd(true,'Your video is ready','Play it below the screen, or download it.','');$('exp').disabled=false;$('go').disabled=false;
- setCredits(credits()-need,need?'use':null,`${TOOLS[expTool].name} · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(outLen())} · ${expTool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai'?'AI scene · same quality':S.aspect}`,{tool:TOOLS[expTool].name,model:falUsd?'ltx':expTool==='director'?'claude':expTool==='silence'?'sil':'crop'});if(falUsd)addFalUsage(falUsd);hostSpend(need,`${TOOLS[expTool].name} · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(outLen())}`,TOOLS[expTool].name);updateCost();$('outmsg').textContent=`Ready (${(blob.size/1e6).toFixed(1)} MB, ${ext.toUpperCase()}). ${need?need.toLocaleString('en-IN')+' credits used, '+credits().toLocaleString('en-IN')+' left. ':''}Saved to your dashboard.`;
+ if(!OWNER)setCredits(credits()-need,need?'use':null,`${TOOLS[expTool].name} · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(outLen())} · ${expTool==='reframe'&&pill('rDir')==='h'&&pill('xFill')==='ai'?'AI scene · same quality':S.aspect}`,{tool:TOOLS[expTool].name,model:falUsd?'ltx':expTool==='director'?'claude':expTool==='silence'?'sil':'crop'});if(falUsd)addFalUsage(falUsd);hostSpend(need,`${TOOLS[expTool].name} · ${(S.file.name||'video').replace(/\.[^.]+$/,'')} · ${fmt(outLen())}`,TOOLS[expTool].name);updateCost();$('outmsg').textContent=`Ready (${(blob.size/1e6).toFixed(1)} MB, ${ext.toUpperCase()}). ${(!OWNER&&need)?need.toLocaleString('en-IN')+' credits used, '+credits().toLocaleString('en-IN')+' left. ':''}Saved to your dashboard.`;
  if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:expTool,aspect:S.aspect==='orig'?'Original':S.aspect,orig:S.dur,out:outLen(),date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}meter();
  const dl=await dlP;$('out').querySelectorAll('#out>button,#out>a.btn').forEach(x=>x.remove());
  if(dl){const b=document.createElement('button');b.className='btn primary';b.textContent='Download';b.style.marginTop='8px';
@@ -1632,7 +1644,7 @@ async function hostSync(sess){const u=sess.user,mail=(u.email||'').toLowerCase()
  store.set(ukey('aid.ledger',mail),(L||[]).map(l=>({t:new Date(l.t).getTime(),type:l.type,cr:l.cr,note:l.note,bal:l.bal,amt:l.amt==null?undefined:+l.amt,tool:l.tool||undefined,model:l.model||undefined})));
  if(p&&p.plan&&p.plan!=='free')store.set(ukey('aid.plan',mail),p.plan);else store.set(ukey('aid.plan',mail),null);
  if(p&&p.paused){await sb.auth.signOut();store.set('aid.user',null);return 'paused'}
- store.set('aid.user',{name,email:mail,provider:prov});return 'ok'}
+ store.set('aid.user',{name,email:mail,provider:prov});setTimeout(ownerFal,0);return 'ok'}
 async function hostInit(){
  try{const r=await fetch('/api/config');if(!r.ok)return;const c=await r.json();if(!c.hosted||!c.supabaseUrl)return;HOSTED=c}catch(e){return}
  await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)}).catch(()=>{});
@@ -1664,7 +1676,7 @@ async function hostInit(){
  if(window.MutationObserver)new MutationObserver(()=>{if(hqSec==='users'&&!$('usTbl').dataset.live)hostUsers()}).observe($('usTbl'),{childList:true});
 }
 // Credits for quick tools (no AI) are also taken on the server, so the balance stays the same on every device.
-function hostSpend(need,note,tool){if(!HOSTED||!need)return;api('credits',{action:'spend',amount:need,note,tool}).then(j=>{if(typeof j.balance==='number'){store.set(ukey('aid.credits'),j.balance);meter()}}).catch(()=>{})}
+function hostSpend(need,note,tool){if(!HOSTED||!need||OWNER)return;api('credits',{action:'spend',amount:need,note,tool}).then(j=>{if(typeof j.balance==='number'){store.set(ukey('aid.credits'),j.balance);meter()}}).catch(()=>{})}
 // AI scene (vertical to horizontal) through our server. The fal key never reaches the browser.
 async function hostFal(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=m;busyEnd(false,t,m)};
  const A=winOn()?S.win.a:0,B=winOn()?S.win.b:Math.min(S.dur,maxS());
@@ -1674,19 +1686,20 @@ async function hostFal(need){const out=$('outmsg'),fail=(t,m)=>{out.textContent=
  try{say('Uploading your video',0,`Sending ${(S.file.size/1e6).toFixed(1)} MB. Keep this tab open.`);
   const up=await api('fal',{action:'upload',name:S.file.name||'video.mp4',type:S.file.type||'video/mp4'});
   const put=await fetch(up.upload_url,{method:'PUT',headers:{'Content-Type':S.file.type||'video/mp4'},body:S.file});if(!put.ok)throw new Error('Upload failed ('+put.status+'). Try again.');
-  say('Starting the AI',1,'Taking credits and sending the job.');
+  say('Starting the AI',1,OWNER?'Sending the job to fal.':'Taking credits and sending the job.');
   const sub=await api('fal',{action:'submit',video_url:up.file_url,start:A,end:B,full:S.dur,prompt,resolution:res,sound:sndMode()!=='video'});
-  store.set(ukey('aid.credits'),sub.balance);meter();
+  if(!OWNER&&typeof sub.balance==='number'){store.set(ukey('aid.credits'),sub.balance)}meter();
   let st;while(true){if(Date.now()-t0>25*60e3){fail('Still running','The AI is taking longer than 25 minutes. Check your dashboard later.');return}
    await new Promise(r=>setTimeout(r,5000));st=await api('fal',{action:'status',request_id:sub.request_id});
    if(st.status==='done'||st.status==='failed')break;
    if(st.step==='sound')say('Adding your original sound',2,'Putting your own audio back on the new video…');else if(st.status==='running')say('AI is painting the new scene',2,`${res} · ${fmt(B-A)} clip · usually 1 to 4 minutes.`);else say('Waiting in the AI queue',1,st.position!=null?'Position '+st.position+' in the queue.':'Your job is next.')}
   const {data}=await sb.auth.getSession();if(data.session)await hostSync(data.session);meter();updateCost();
   if(st.status==='failed'){fail('The AI could not make this video',st.error||'Your credits were refunded.');return}
+  if(OWNER){store.set('aid.falSpent',+(ownerSpent()+(sub.usd||0)).toFixed(4));ownerFal()}
   if(store.get(ukey('aid.autosave'),true)){const ps=projects();ps.push({name:(S.file.name||'video').replace(/\.[^.]+$/,''),tool:'reframe',aspect:'16:9',orig:S.dur,out:S.dur,date:Date.now()});store.set(ukey('aid.projects'),ps.slice(-50))}
   const safe=/^https:\/\//.test(st.video_url)?st.video_url:'',link=`<a class="btn primary" style="color:#fff" href="${esc(safe)}" target="_blank" rel="noopener" download>⬇ Download the video</a>`;
   $('outv').src=safe;
-  out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}). ${sub.credits.toLocaleString('en-IN')} credits used, ${credits().toLocaleString('en-IN')} left.<br>${link}`;
+  out.innerHTML=`<b>Your AI video is ready</b> (16:9, ${res}). ${OWNER?'fal cost ≈ '+usd(sub.usd||0):sub.credits.toLocaleString('en-IN')+' credits used, '+credits().toLocaleString('en-IN')+' left'}.<br>${link}`;
   busyEnd(true,'Your AI video is ready',`16:9 · ${res} · ${sndMode()==='video'?'video only, no sound':st.sound===false?'⚠ original sound could not be added':'with your original sound'} · took ${Math.round((Date.now()-t0)/1000)} s. Watch it below the screen, or download it.`,link+'<br>');
  }catch(e){fail('Something went wrong',String(e.message||e))}finally{$('exp').disabled=false;$('go').disabled=false}}
 // HQ customers from the real database (owner email only)

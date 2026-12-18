@@ -1,4 +1,4 @@
-import { send, readJson, getUser, rpc, db, isAdmin } from './_lib.js';
+import { send, readJson, getUser, rpc, db, isAdmin, env } from './_lib.js';
 // Owner-only actions for Framely HQ. Allowed only for the ADMIN_EMAIL account.
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
@@ -6,6 +6,13 @@ export default async function handler(req, res) {
   if (!isAdmin(user)) return send(res, 403, { error: 'Owner only.' });
   const b = await readJson(req);
   try {
+    if (b.action === 'fal_balance') { // the owner's real fal.ai credit balance (needs a key with billing read access)
+      const key = env('FAL_ADMIN_KEY') || env('FAL_KEY');
+      const r = await fetch('https://api.fal.ai/v1/account/billing?expand=credits', { headers: { Authorization: 'Key ' + key } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return send(res, 200, { owner: true, username: '', balance: null, note: (j.error && j.error.message) || ('fal said ' + r.status) });
+      return send(res, 200, { owner: true, username: j.username || '', balance: j.credits ? Number(j.credits.current_balance) : null, currency: j.credits && j.credits.currency });
+    }
     if (b.action === 'users') {
       const users = await db('profiles?select=id,email,name,plan,credits,paused,created_at&order=created_at.desc&limit=500');
       const led = await db('ledger?select=user_id,t,type,cr,note,amt,tool,model&order=t.desc&limit=2000');
